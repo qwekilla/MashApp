@@ -1,0 +1,2941 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="winter" data-lt-installed="true"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MashApp / tierlists</title>
+    <script>
+        (async function () {
+            if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+            try {
+                const res = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
+                const data = await res.json();
+                if (!data || !data.authenticated) location.replace('authorize.html');
+            } catch (_) { /* сервер недоступен — не блокируем страницу */ }
+        })();
+    </script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- html2canvas для экспорта в PNG -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
+    <!-- SortableJS для идеального Drag & Drop (мышь + тач + сортировка внутри ранга) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js" crossorigin="anonymous"></script>
+    <!-- Шрифт Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #141417;
+            --bg-panel: #1d1d22;
+            --bg-card: #26262d;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --text-primary: #f4f4f6;
+            --text-secondary: #a1a1aa;
+            --tier-row-bg: #18181c;
+            --header-glow: rgba(99, 102, 241, 0.08);
+        }
+
+        [data-theme="winter"] {
+            --bg-main: #131417;
+            --bg-panel: #1b1d22;
+            --bg-card: #24272e;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --accent: #e11d48;
+            --accent-hover: #be123c;
+            --tier-row-bg: #17191e;
+            --header-glow: rgba(225, 29, 72, 0.16);
+        }
+
+        [data-theme="valentine"] {
+            --bg-main: #171316;
+            --bg-panel: #221b20;
+            --bg-card: #2d232a;
+            --border-color: rgba(244, 63, 94, 0.18);
+            --accent: #f43f5e;
+            --accent-hover: #e11d48;
+            --tier-row-bg: #1c161a;
+            --header-glow: rgba(244, 63, 94, 0.18);
+        }
+
+        [data-theme="spring"] {
+            --bg-main: #151417;
+            --bg-panel: #1f1d23;
+            --bg-card: #29262e;
+            --border-color: rgba(244, 114, 182, 0.16);
+            --accent: #ec4899;
+            --accent-hover: #db2777;
+            --tier-row-bg: #19181d;
+            --header-glow: rgba(236, 72, 153, 0.15);
+        }
+
+        [data-theme="summer"] {
+            --bg-main: #141514;
+            --bg-panel: #1d1f1d;
+            --bg-card: #262926;
+            --border-color: rgba(245, 158, 11, 0.16);
+            --accent: #f59e0b;
+            --accent-hover: #d97706;
+            --tier-row-bg: #181a18;
+            --header-glow: rgba(245, 158, 11, 0.15);
+        }
+
+        [data-theme="autumn"] {
+            --bg-main: #161412;
+            --bg-panel: #211d1a;
+            --bg-card: #2b2622;
+            --border-color: rgba(234, 88, 12, 0.18);
+            --accent: #ea580c;
+            --accent-hover: #c2410c;
+            --tier-row-bg: #1b1815;
+            --header-glow: rgba(234, 88, 12, 0.16);
+        }
+
+        [data-theme="halloween"] {
+            --bg-main: #141216;
+            --bg-panel: #1e1a22;
+            --bg-card: #28222e;
+            --border-color: rgba(249, 115, 22, 0.2);
+            --accent: #f97316;
+            --accent-hover: #ea580c;
+            --tier-row-bg: #18151c;
+            --header-glow: rgba(249, 115, 22, 0.2);
+        }
+
+        html, body {
+            height: auto;
+            min-height: 100%;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+
+        .panel-bg {
+            background-color: var(--bg-panel);
+            border-color: var(--border-color);
+            transition: background-color 0.4s ease, border-color 0.4s ease;
+        }
+
+        .card-bg {
+            background-color: var(--bg-card);
+            border-color: var(--border-color);
+        }
+
+        .tier-row-bg {
+            background-color: var(--tier-row-bg);
+            border-color: var(--border-color);
+        }
+
+        .tier-resizer {
+            position: relative;
+            width: 8px;
+            margin-left: -4px;
+            margin-right: -4px;
+            cursor: col-resize;
+            z-index: 15;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+            user-select: none;
+        }
+        .tier-resizer::after {
+            content: '';
+            width: 2px;
+            height: 28px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.25);
+            transition: background-color 0.15s ease, height 0.15s ease;
+        }
+        .tier-resizer:hover::after,
+        .tier-resizer.is-resizing::after {
+            background: rgba(255, 255, 255, 0.85);
+            height: 44px;
+        }
+        .exporting-mode .tier-resizer {
+            display: none !important;
+        }
+
+        .btn-accent {
+            background-color: var(--accent);
+            color: #ffffff;
+            transition: all 0.2s ease;
+        }
+        .btn-accent:hover {
+            background-color: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        .garland-container {
+            display: none;
+            position: relative;
+            width: 100%;
+            height: 28px;
+            overflow: hidden;
+            pointer-events: none;
+            justify-content: space-around;
+            align-items: flex-start;
+            background: linear-gradient(180deg, rgba(10, 10, 12, 0.75) 0%, transparent 100%);
+        }
+        .garland-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.14);
+        }
+        [data-theme="winter"] .garland-container {
+            display: flex;
+        }
+        .bulb {
+            position: relative;
+            width: 9px;
+            height: 14px;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            margin-top: 4px;
+            animation: twinkle 1.8s infinite alternate ease-in-out;
+        }
+        .bulb::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: 2px;
+            width: 5px;
+            height: 4px;
+            background: #27272a;
+            border-radius: 1px;
+        }
+        .bulb:nth-child(4n+1) { background: #ff4d5a; box-shadow: 0 3px 12px #ff4d5a, 0 0 4px #fff; animation-delay: 0s; }
+        .bulb:nth-child(4n+2) { background: #34d399; box-shadow: 0 3px 12px #34d399, 0 0 4px #fff; animation-delay: 0.45s; }
+        .bulb:nth-child(4n+3) { background: #fbbf24; box-shadow: 0 3px 12px #fbbf24, 0 0 4px #fff; animation-delay: 0.9s; }
+        .bulb:nth-child(4n+4) { background: #f8fafc; box-shadow: 0 3px 12px #ffffff, 0 0 5px #fff; animation-delay: 1.35s; }
+
+        @keyframes twinkle {
+            0% { opacity: 0.45; transform: scale(0.92); }
+            100% { opacity: 1; transform: scale(1.1); }
+        }
+
+        .winter-snow-cap {
+            display: none;
+        }
+        [data-theme="winter"] .winter-snow-cap {
+            display: block;
+            position: absolute;
+            top: -4px;
+            left: 10px;
+            right: 10px;
+            height: 6px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.25) 100%);
+            border-radius: 999px;
+            filter: drop-shadow(0 2px 6px rgba(255, 255, 255, 0.45));
+            pointer-events: none;
+            z-index: 25;
+        }
+        [data-theme="winter"] .winter-header-glow {
+            background-image: radial-gradient(circle at 12% 0%, rgba(225, 29, 72, 0.16), transparent 45%),
+                              radial-gradient(circle at 88% 0%, rgba(16, 185, 129, 0.14), transparent 45%);
+        }
+
+        .tier-item {
+            position: relative;
+            user-select: none;
+            cursor: grab;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            flex-shrink: 0;
+            overflow: hidden;
+            background-color: #202026;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .tier-item:active {
+            cursor: grabbing;
+        }
+        .tier-item:hover {
+            transform: scale(1.04);
+            z-index: 20;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+        }
+
+        .shape-square { width: 88px; height: 88px; border-radius: 4px; }
+        .shape-rounded { width: 88px; height: 88px; border-radius: 16px; }
+        .shape-circle { width: 88px; height: 88px; border-radius: 9999px; }
+        .shape-landscape { width: 124px; height: 82px; border-radius: 8px; }
+        .shape-portrait { width: 76px; height: 102px; border-radius: 8px; }
+
+        @media (max-width: 640px) {
+            .shape-square, .shape-rounded, .shape-circle { width: 72px; height: 72px; }
+            .shape-landscape { width: 102px; height: 68px; }
+            .shape-portrait { width: 64px; height: 86px; }
+        }
+
+        .item-caption-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.9) 38%);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.15;
+            padding: 10px 4px 4px;
+            text-align: center;
+            word-break: break-word;
+            pointer-events: none;
+        }
+        .shape-circle .item-caption-overlay {
+            padding-bottom: 8px;
+            font-size: 10px;
+        }
+
+        .item-wrapper {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+        .item-wrapper:hover .item-actions {
+            opacity: 1;
+        }
+        .item-actions {
+            opacity: 0;
+            transition: opacity 0.15s ease;
+        }
+        @media (hover: none) {
+            .item-actions { opacity: 1; }
+        }
+
+        .caption-below-text {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-primary);
+            text-align: center;
+            margin-top: 4px;
+            max-width: 96px;
+            line-height: 1.2;
+            word-break: break-word;
+        }
+
+        input[type="range"].custom-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 10px;
+            border-radius: 999px;
+            outline: none;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        input[type="range"].custom-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2px solid #141417;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+            cursor: pointer;
+        }
+        input[type="range"].custom-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2px solid #141417;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+            cursor: pointer;
+        }
+
+        .sortable-ghost {
+            opacity: 0.35;
+            transform: scale(0.95);
+        }
+
+        .exporting-mode .no-export {
+            display: none !important;
+        }
+        .exporting-mode .export-only {
+            display: inline-flex !important;
+        }
+        .exporting-mode .tier-row {
+            border-radius: 0 !important;
+            margin-bottom: 2px !important;
+        }
+        .exporting-mode {
+            padding: 16px !important;
+            background-color: var(--bg-main) !important;
+            border-radius: 12px !important;
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: #2e2e36; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col relative selection:bg-indigo-500 selection:text-white">
+
+    <!-- Встроенное состояние (обновляется при сохранении в HTML) -->
+    <script id="embedded-mashapiki-state" type="application/json">null</script>
+
+    <!-- Фоновый Canvas для сезонных эффектов -->
+    <canvas id="weather-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+    <!-- Новогодняя гирлянда -->
+    <div id="garland" class="garland-container z-40"></div>
+
+    <!-- Шапка приложения -->
+    <header class="panel-bg winter-header-glow border-b sticky top-0 z-30 backdrop-blur-md bg-opacity-95" style="box-shadow: 0 4px 30px var(--header-glow);">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            
+            <!-- Логотип MashApp -->
+            <div class="flex items-center gap-2">
+                <div class="w-10 h-10 rounded-full btn-accent flex items-center justify-center shadow-lg relative">
+                    <img src="logos/mashup_beta.jpg" alt="MashApp" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">
+                    <span class="absolute -top-1 -right-1 text-[10px] drop-shadow hidden" id="logo-holiday-decor">🎄</span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1">
+                        <span class="font-extrabold text-lg sm:text-xl tracking-tight">MashApp</span>
+                        <span class="font-extrabold text-xs text-gray-400 tracking-tight">/</span>
+                        <span class="font-extrabold text-lg sm:text-xl tracking-tight text-gray-300">tierlists</span>
+                        <span class="text-[10px] font-black text-rose-500 tracking-tighter">βeta</span>
+                    </div>
+                    <p class="text-xs opacity-60 hidden sm:block">Автосохранение • Вшивание в HTML • Экспорт PNG</p>
+                </div>
+            </div>
+
+            <!-- Кнопки справа в хедере -->
+            <div class="flex items-center gap-2">
+                <div class="flex items-center card-bg border rounded-xl p-1 text-xs">
+                    <button id="toggle-particles-btn" onclick="toggleParticles()" title="Вкл/Выкл погодные эффекты" class="p-1.5 rounded-lg hover:bg-white/10 transition text-white">❄️</button>
+                </div>
+                <button onclick="exportToPNG()" id="export-btn" class="btn-accent px-3.5 py-2 rounded-xl font-semibold text-sm flex items-center gap-2 shadow-lg">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    <span class="hidden md:inline">Скачать PNG</span>
+                </button>
+                <button onclick="location.href='index.html'" class="px-3 py-2 rounded-xl font-semibold text-sm bg-white/10 border border-white/10 text-white hover:bg-white/20 transition shadow-lg">
+                    На главную
+                </button>
+                <button onclick="doLogout()" class="px-3 py-2 rounded-xl font-semibold text-sm bg-white/10 border border-white/10 text-white hover:bg-white/20 transition shadow-lg">
+                    Выйти
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Панель настроек подписей и действий с рангами -->
+    <div class="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-4">
+        <div class="panel-bg border rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
+            
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="text-xs font-semibold uppercase tracking-wider opacity-65">Подписи карточек:</span>
+                <select id="caption-mode-selector" onchange="setCaptionMode(this.value)" class="card-bg border rounded-xl px-3 py-1.5 text-xs font-medium focus:outline-none cursor-pointer">
+                    <option value="overlay" class="bg-zinc-900">Поверх фото снизу</option>
+                    <option value="below" class="bg-zinc-900">Под карточкой</option>
+                    <option value="hidden" class="bg-zinc-900">Скрыть текст</option>
+                </select>
+                
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+                <!-- Управление тир-листами (перенесено из хедера) -->
+                <div class="flex items-center card-bg border rounded-xl p-1 gap-1">
+                    <select id="tierlist-selector" class="bg-transparent text-sm font-semibold px-2.5 py-1.5 focus:outline-none max-w-[160px] sm:max-w-[220px] truncate cursor-pointer"></select>
+                    <button onclick="openRenameListModal()" title="Переименовать тир-лист" class="p-1 hover:bg-white/10 rounded-lg transition text-zinc-300 hover:text-white">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                    </button>
+                    <button onclick="createNewTierList()" title="Создать новый тир-лист" class="p-1 hover:bg-white/10 rounded-lg transition text-emerald-400 hover:text-emerald-300">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    </button>
+                    <button onclick="deleteCurrentTierList()" title="Удалить текущий тир-лист" class="p-1 hover:bg-white/10 rounded-lg transition text-rose-400 hover:text-rose-300">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                </div>
+                
+                <button onclick="addNewTierRow()" class="card-bg hover:bg-white/10 border px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+                    <span class="text-emerald-400 font-bold">+</span> Добавить ранг
+                </button>
+                <button onclick="resetAllPlacements()" class="card-bg hover:bg-white/10 border px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition text-amber-300" title="Вернуть все карточки в нижний пул">
+                    ↺ Сбросить позиции
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Основная рабочая область -->
+    <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 flex-1 flex flex-col gap-6">
+        
+        <div id="tierlist-capture-area" class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between px-2 pb-1">
+                <div class="flex items-center gap-2">
+                    <h2 id="display-list-title" class="text-xl sm:text-2xl font-black tracking-tight">Тир-лист</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="export-only hidden text-xs font-extrabold tracking-tight px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 opacity-85">tierlists</span>
+                    <span id="display-list-date" class="text-xs opacity-50 font-medium"></span>
+                    <span id="display-list-creator" class="text-xs opacity-70 font-medium hidden"></span>
+                </div>
+            </div>
+
+            <div id="tiers-container" class="flex flex-col rounded-2xl overflow-hidden border border-white/10 shadow-2xl"></div>
+        </div>
+
+        <!-- Нижний пул нераспределенных элементов + зона загрузки -->
+        <section class="panel-bg border rounded-2xl p-4 shadow-xl flex flex-col gap-4 relative">
+            <div class="winter-snow-cap"></div>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+                <div class="flex items-center gap-2">
+                    <h3 class="font-bold text-base">Пул элементов</h3>
+                    <span id="pool-counter" class="text-xs px-2 py-0.5 rounded-full card-bg border font-semibold">0</span>
+                    <span class="text-xs opacity-55 hidden md:inline">• Перетащите в нужный ранг или вставьте фото через Ctrl+V</span>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button onclick="openTextCardModal()" class="card-bg hover:bg-white/10 border px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+                        <span>Текстовая карточка</span>
+                    </button>
+                    <button type="button" onclick="openGameLibraryModal()" class="btn-accent px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-md">
+                        <span>Добавить игру</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="unassigned-pool" class="min-h-[130px] rounded-xl border-2 border-dashed border-white/10 p-3 flex flex-wrap gap-2.5 items-start content-start transition-colors relative" data-container-id="pool"></div>
+        </section>
+
+    
+
+    <!-- Библиотека игр -->
+    <div id="game-library-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="panel-bg border border-white/15 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-lg font-extrabold">Библиотека игр</h3>
+                    <p class="text-xs opacity-65">Найди игру и нажми «Добавить игру». Данные общие для всех пользователей.</p>
+                    <p class="text-xs opacity-65 mt-1">Данные взяты с <a href="https://www.igdb.com/" target="_blank" rel="noopener noreferrer" class="underline font-semibold hover:opacity-100">IGDB</a>.</p>
+                </div>
+                <button type="button" onclick="closeGameLibraryModal()" class="w-8 h-8 rounded-xl card-bg hover:bg-white/10 flex items-center justify-center text-sm">×</button>
+            </div>
+            <div class="p-4 sm:p-5 flex flex-col gap-3">
+                <div class="flex items-center gap-2">
+                    <input type="text" id="game-library-search-input" placeholder="Поиск игры… например: Cyberpunk, Elden Ring, Portal" class="flex-1 bg-black/30 border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-white/40" />
+                    <button type="button" onclick="runGameLibrarySearch(true)" class="btn-accent px-4 py-2 rounded-xl text-xs font-bold">Найти</button>
+                </div>
+                <div id="game-library-filters" class="flex flex-wrap items-center gap-2"></div>
+                <div id="game-library-results" class="grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-y-auto max-h-[50vh]"></div>
+            </div>
+            <div class="p-4 border-t border-white/10 flex items-center justify-between gap-3 bg-black/20">
+                <span class="text-xs font-medium opacity-70">Скролл вниз загружает следующие игры</span>
+                <button type="button" onclick="closeGameLibraryModal()" class="px-4 py-2 rounded-xl text-xs font-semibold card-bg border hover:bg-white/10">Закрыть</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+    <!-- Кастомный поповер палитры цвета ранга -->
+    <div id="color-popover" class="fixed z-50 panel-bg border border-white/15 rounded-2xl p-3.5 shadow-2xl w-64 backdrop-blur-xl hidden">
+        <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider opacity-75">Цвет ранга</span>
+            <button onclick="closeColorPopover()" class="text-xs opacity-60 hover:opacity-100 px-1">✕</button>
+        </div>
+
+        <div id="color-presets-grid" class="grid grid-cols-7 gap-1.5 mb-3"></div>
+
+        <div class="flex flex-col gap-2.5 pt-2.5 border-t border-white/10">
+            <div class="flex flex-col gap-1">
+                <div class="flex justify-between text-[11px] opacity-70">
+                    <span>Оттенок</span>
+                    <span id="hue-val-label">0°</span>
+                </div>
+                <input type="range" id="custom-hue-slider" min="0" max="360" value="0" class="custom-slider" style="background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);" oninput="updateCustomColorFromSliders()">
+            </div>
+
+            <div class="flex flex-col gap-1">
+                <div class="flex justify-between text-[11px] opacity-70">
+                    <span>Яркость</span>
+                    <span id="light-val-label">75%</span>
+                </div>
+                <input type="range" id="custom-light-slider" min="25" max="88" value="75" class="custom-slider" style="background: linear-gradient(to right, #27272a, #a1a1aa, #ffffff);" oninput="updateCustomColorFromSliders()">
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+                <div id="color-preview-swatch" class="w-8 h-8 rounded-lg border border-white/20 flex-shrink-0 shadow-inner"></div>
+                <input type="text" id="custom-hex-input" maxlength="7" placeholder="#FF7F7F" oninput="updateCustomColorFromHex(this.value)" class="card-bg border border-white/15 rounded-lg px-2.5 py-1.5 text-xs font-mono uppercase w-full focus:outline-none focus:border-white/40">
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Предпросмотр и выбор формы при загрузке фото -->
+    <div id="upload-preview-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 items-center justify-center p-3 sm:p-5 hidden">
+        <div class="panel-bg border border-white/15 rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-lg font-extrabold">Настройка загружаемых фото</h3>
+                    <p class="text-xs opacity-65">Выберите форму и названия карточек перед добавлением в пул</p>
+                </div>
+                <button onclick="closeUploadModal()" class="w-8 h-8 rounded-xl card-bg hover:bg-white/10 flex items-center justify-center text-sm">✕</button>
+            </div>
+
+            <div class="px-4 sm:px-5 py-3 bg-black/20 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-semibold opacity-80">Форма для всех фото:</span>
+                <div class="inline-flex card-bg border rounded-xl p-1 gap-1 flex-wrap" id="batch-shape-buttons">
+                    <button type="button" data-shape="square" onclick="applyBatchShape('square')" class="batch-shape-btn px-2.5 py-1 rounded-lg text-xs font-medium transition btn-accent">Квадрат (1:1)</button>
+                    <button type="button" data-shape="rounded" onclick="applyBatchShape('rounded')" class="batch-shape-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">Скруглённый</button>
+                    <button type="button" data-shape="circle" onclick="applyBatchShape('circle')" class="batch-shape-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">Круг</button>
+                    <button type="button" data-shape="landscape" onclick="applyBatchShape('landscape')" class="batch-shape-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">Прямоуг. 16:9</button>
+                    <button type="button" data-shape="portrait" onclick="applyBatchShape('portrait')" class="batch-shape-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">Портрет 3:4</button>
+                </div>
+            </div>
+
+            <div id="upload-preview-grid" class="p-4 sm:p-5 overflow-y-auto flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5"></div>
+
+            <div class="p-4 border-t border-white/10 flex items-center justify-between gap-3 bg-black/20">
+                <span id="upload-modal-count" class="text-xs font-medium opacity-70">Готово к добавлению: 0</span>
+                <div class="flex items-center gap-2">
+                    <button onclick="closeUploadModal()" class="px-4 py-2 rounded-xl text-xs font-semibold card-bg border hover:bg-white/10">Отмена</button>
+                    <button onclick="confirmUploadItems()" class="btn-accent px-5 py-2 rounded-xl text-xs font-bold shadow-lg">Добавить в пул</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Редактирование карточки / Создание текстовой карточки -->
+    <div id="item-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="panel-bg border border-white/15 rounded-2xl max-w-md w-full p-5 shadow-2xl flex flex-col gap-4">
+            <h3 id="item-modal-title" class="text-lg font-bold">Редактировать элемент</h3>
+            
+            <div class="flex flex-col gap-1.5">
+                <label class="text-xs font-semibold opacity-80">Название / Подпись</label>
+                <input type="text" id="item-label-input" placeholder="Например: Шедевр, Скучно, Персонаж..." class="card-bg border rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-white/40">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label class="text-xs font-semibold opacity-80">Форма карточки</label>
+                <div class="grid grid-cols-3 gap-1.5" id="single-item-shape-selector">
+                    <button type="button" data-shape="square" onclick="selectSingleItemShape('square')" class="single-shape-btn card-bg border rounded-xl py-1.5 px-2 text-xs font-medium transition">Квадрат</button>
+                    <button type="button" data-shape="rounded" onclick="selectSingleItemShape('rounded')" class="single-shape-btn card-bg border rounded-xl py-1.5 px-2 text-xs font-medium transition">Скруглённый</button>
+                    <button type="button" data-shape="circle" onclick="selectSingleItemShape('circle')" class="single-shape-btn card-bg border rounded-xl py-1.5 px-2 text-xs font-medium transition">Круг</button>
+                    <button type="button" data-shape="landscape" onclick="selectSingleItemShape('landscape')" class="single-shape-btn card-bg border rounded-xl py-1.5 px-2 text-xs font-medium transition">Прямоуг. 16:9</button>
+                    <button type="button" data-shape="portrait" onclick="selectSingleItemShape('portrait')" class="single-shape-btn card-bg border rounded-xl py-1.5 px-2 text-xs font-medium transition">Портрет 3:4</button>
+                </div>
+            </div>
+
+            <div id="text-card-color-group" class="flex flex-col gap-1.5 hidden">
+                <label class="text-xs font-semibold opacity-80">Цвет фона карточки</label>
+                <div id="text-card-swatches" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeItemModal()" class="px-4 py-2 rounded-xl text-xs font-semibold card-bg border hover:bg-white/10">Отмена</button>
+                <button onclick="saveItemModal()" class="btn-accent px-4 py-2 rounded-xl text-xs font-semibold">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Переименование тир-листа -->
+    <div id="rename-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 items-center justify-center p-4 hidden">
+        <div class="panel-bg border border-white/15 rounded-2xl max-w-md w-full p-5 shadow-2xl flex flex-col gap-4">
+            <h3 class="text-lg font-bold">Название тир-листа</h3>
+            <input type="text" id="rename-list-input" class="card-bg border rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-white/40">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeRenameModal()" class="px-4 py-2 rounded-xl text-xs font-semibold card-bg border hover:bg-white/10">Отмена</button>
+                <button onclick="confirmRenameList()" class="btn-accent px-4 py-2 rounded-xl text-xs font-semibold">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Всплывающие уведомления (Toast) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        function doLogout() {
+            localStorage.removeItem('mashapp_accent');
+            localStorage.removeItem('site_updates_v1');
+            fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+            location.href = 'authorize.html';
+        }
+
+        /* ==========================================================================
+           1. ХРАНИЛИЩЕ INDEXEDDB + ВШИВАНИЕ В HTML
+           ========================================================================== */
+        const DB_NAME = 'TierListProDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'appState';
+
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME);
+                    }
+                };
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function saveStateToDB(state) {
+            try {
+                const db = await openDB();
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).put(state, 'mainData');
+                return new Promise((resolve) => {
+                    tx.oncomplete = () => resolve(true);
+                });
+            } catch (err) {
+                console.error('Ошибка сохранения в IndexedDB:', err);
+            }
+        }
+
+        async function loadStateFromDB() {
+            try {
+                const db = await openDB();
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const req = tx.objectStore(STORE_NAME).get('mainData');
+                return new Promise((resolve) => {
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => resolve(null);
+                });
+            } catch (err) {
+                console.error('Ошибка чтения из IndexedDB:', err);
+                return null;
+            }
+        }
+
+        function readEmbeddedState() {
+            const el = document.getElementById('embedded-mashapiki-state');
+            if (!el) return null;
+            const raw = (el.textContent || '').trim();
+            if (!raw || raw === 'null') return null;
+            try {
+                const parsed = JSON.parse(raw);
+                if (parsed && Array.isArray(parsed.lists) && parsed.lists.length > 0) {
+                    return parsed;
+                }
+            } catch (err) {
+                console.error('Ошибка чтения встроенного состояния:', err);
+            }
+            return null;
+        }
+
+        function buildPortableHTMLString(stateToEmbed) {
+            const clonedDoc = document.documentElement.cloneNode(true);
+
+            // Очищаем динамические контейнеры, которые строятся при загрузке
+            const clearIds = [
+                'tiers-container',
+                'unassigned-pool',
+                'color-presets-grid',
+                'text-card-swatches',
+                'upload-preview-grid',
+                'toast-container',
+                'garland'
+            ];
+            clearIds.forEach(id => {
+                const node = clonedDoc.querySelector('#' + id);
+                if (node) node.innerHTML = '';
+            });
+
+            // Сбрасываем временные классы/атрибуты
+            const captureEl = clonedDoc.querySelector('#tierlist-capture-area');
+            if (captureEl) captureEl.classList.remove('exporting-mode');
+
+            const embeddedScript = clonedDoc.querySelector('#embedded-mashapiki-state');
+            const safeJson = JSON.stringify(stateToEmbed).replace(/<\/script>/gi, '<\\/script>');
+            if (embeddedScript) {
+                embeddedScript.textContent = safeJson;
+            }
+
+            return '<!DOCTYPE html>\n' + clonedDoc.outerHTML;
+        }
+
+        async function saveEmbeddedHTML() {
+            const btn = document.getElementById('save-html-btn');
+            const originalHTML = btn ? btn.innerHTML : '';
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<span>⏳ Вшивание...</span>';
+
+                // Фиксируем актуальные позиции и ширины перед сборкой
+                syncPositionsFromDOM();
+                await persist();
+
+                const htmlContent = buildPortableHTMLString(appState);
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+
+                if (window.showSaveFilePicker) {
+                    try {
+                        const handle = await window.showSaveFilePicker({
+                            suggestedName: 'mashapiki.html',
+                            types: [{
+                                description: 'HTML файл с вшитыми данными',
+                                accept: { 'text/html': ['.html'] }
+                            }]
+                        });
+                        const writable = await handle.createWritable();
+                        await writable.write(blob);
+                        await writable.close();
+                        const kb = Math.round(blob.size / 1024);
+                        showToast(`Сохранено в файл (${kb} КБ) 💾`);
+                        return;
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') return;
+                    }
+                }
+
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'mashapiki.html';
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                const kb = Math.round(blob.size / 1024);
+                showToast(`Скачан mashapiki.html с данными (${kb} КБ) 💾`);
+            } catch (err) {
+                console.error('Ошибка сохранения в HTML:', err);
+                showToast('Не удалось собрать HTML-файл');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+            }
+        }
+
+        /* ==========================================================================
+           2. СОСТОЯНИЕ ПРИЛОЖЕНИЯ И КОНСТАНТЫ
+           ========================================================================== */
+        const TIER_COLOR_PRESETS = [
+            '#ff7f7f', '#f43f5e', '#fb7185', '#ff9f43', '#ffbf7f', '#fbbf24', '#ffdf7f',
+            '#ffff7f', '#bef264', '#bfff7f', '#34d399', '#2dd4bf', '#38bdf8', '#60a5fa',
+            '#818cf8', '#a78bfa', '#c084fc', '#f472b6', '#e4e4e7', '#a1a1aa', '#52525b'
+        ];
+
+        const TEXT_CARD_COLORS = [
+            '#e11d48', '#ea580c', '#d97706', '#059669', '#0284c7', '#4f46e5', '#7c3aed', '#db2777', '#3f3f46'
+        ];
+
+        let appState = {
+            updatedAt: 0,
+            activeListId: null,
+            themePreference: 'auto',
+            particlesEnabled: true,
+            lists: []
+        };
+
+        let currentUser = null; // { userId, login, displayName }
+
+        async function initCurrentUser() {
+            try {
+                const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.authenticated && data.user) {
+                        currentUser = {
+                            userId: data.user.userId,
+                            login: data.user.login,
+                            displayName: data.user.displayName || data.user.login,
+                        };
+                    }
+                }
+            } catch (e) {
+                console.warn('Не удалось проверить авторизацию:', e);
+            }
+        }
+
+        let sortableInstances = [];
+        let editingItemId = null;
+        let isCreatingTextCard = false;
+        let selectedModalShape = 'square';
+        let selectedTextCardColor = '#4f46e5';
+
+        let pendingUploads = [];
+        let batchUploadShape = 'square';
+
+        let activeColorTierId = null;
+        let activeColorButtonEl = null;
+
+        function createDefaultTiers() {
+            return [
+                { id: 'tier_' + uid(), label: 'S', color: '#ff7f7f' },
+                { id: 'tier_' + uid(), label: 'A', color: '#ffbf7f' },
+                { id: 'tier_' + uid(), label: 'B', color: '#ffdf7f' },
+                { id: 'tier_' + uid(), label: 'C', color: '#ffff7f' },
+                { id: 'tier_' + uid(), label: 'D', color: '#bfff7f' }
+            ];
+        }
+
+        function createDefaultTierList(title = 'Тир-лист') {
+            return {
+                id: 'list_' + uid(),
+                title: title,
+                creatorId: currentUser ? currentUser.userId : null,
+                creatorLogin: currentUser ? currentUser.login : null,
+                creatorName: currentUser ? currentUser.displayName : null,
+                createdAt: Date.now(),
+                updatedAt: Date.now(),
+                defaultShape: 'square',
+                captionMode: 'overlay',
+                tierLabelWidth: 128,
+                tiers: createDefaultTiers(),
+                items: {}
+            };
+        }
+
+        function uid() {
+            return Math.random().toString(36).substring(2, 10) + Date.now().toString(36).slice(-4);
+        }
+
+        function getActiveList() {
+            return appState.lists.find(l => l.id === appState.activeListId) || appState.lists[0];
+        }
+
+        async function persist() {
+            appState.updatedAt = Date.now();
+            await saveStateToDB(appState);
+            // Сохраняем на сервер если есть авторизованный пользователь
+            if (currentUser && appState.lists && appState.lists.length > 0) {
+                try {
+                    const activeList = getActiveList();
+                    if (activeList) {
+                        await fetch('/api/mashup/save-list', {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ list: activeList }),
+                        });
+                    }
+                } catch (e) {
+                    console.warn('Не удалось сохранить тир-лист на сервер:', e);
+                }
+            }
+        }
+
+        /* ==========================================================================
+           3. СЕЗОННЫЕ И ПРАЗДНИЧНЫЕ ТЕМЫ
+           ========================================================================== */
+        function detectSeasonFromSystemDate() {
+            const now = new Date();
+            const month = now.getMonth() + 1;
+            const day = now.getDate();
+
+            if ((month === 10 && day >= 25) || (month === 11 && day <= 2)) return 'halloween';
+            if (month === 2 && day >= 13 && day <= 15) return 'valentine';
+            if (month === 12 || month === 1 || month === 2) return 'winter';
+            if (month >= 3 && month <= 5) return 'spring';
+            if (month >= 6 && month <= 8) return 'summer';
+            return 'autumn';
+        }
+
+        function getThemeMetadata(themeKey) {
+            const now = new Date();
+            const month = now.getMonth() + 1;
+            const day = now.getDate();
+
+            const meta = {
+                winter: {
+                    badge: (month === 12 && day >= 10) || (month === 1 && day <= 15) ? '🎄 С Новым Годом!' : '❄️ Зимний вайб',
+                    btnIcon: '❄️',
+                    isSnow: true
+                },
+                valentine: {
+                    badge: '💘 День Влюбленных',
+                    btnIcon: '💖',
+                    particles: ['💖', '💕', '❤️', '🌹']
+                },
+                spring: {
+                    badge: (month === 3 && day >= 7 && day <= 9) ? '🌷 С 8 Марта!' : '🌸 Весна',
+                    btnIcon: '🌸',
+                    particles: ['🌸', '🌺', '🍃', '🌼']
+                },
+                summer: {
+                    badge: '☀️ Лето',
+                    btnIcon: '☀️',
+                    particles: ['☀️', '✨', '🌴', '🦋']
+                },
+                autumn: {
+                    badge: '🍂 Осень',
+                    btnIcon: '🍂',
+                    particles: ['🍂', '🍁', '🍃', '🌰']
+                },
+                halloween: {
+                    badge: '🎃 Хэллоуин',
+                    btnIcon: '🎃',
+                    particles: ['🎃', '👻', '🦇', '🕷️']
+                },
+                default: {
+                    badge: '🌑 Классика',
+                    btnIcon: '✨',
+                    particles: []
+                }
+            };
+            return meta[themeKey] || meta.default;
+        }
+
+        function applyCurrentTheme() {
+            const effectiveTheme = detectSeasonFromSystemDate();
+
+            document.documentElement.setAttribute('data-theme', effectiveTheme);
+
+            const logoDecor = document.getElementById('logo-holiday-decor');
+            const garland = document.getElementById('garland');
+
+            if (effectiveTheme === 'winter') {
+                logoDecor.classList.remove('hidden');
+                if (garland.children.length === 0) {
+                    for (let i = 0; i < 40; i++) {
+                        const bulb = document.createElement('div');
+                        bulb.className = 'bulb';
+                        garland.appendChild(bulb);
+                    }
+                }
+            } else {
+                logoDecor.classList.add('hidden');
+            }
+
+            const pBtn = document.getElementById('toggle-particles-btn');
+            pBtn.style.opacity = appState.particlesEnabled ? '1' : '0.4';
+
+            initWeatherParticles(effectiveTheme);
+        }
+
+        function handleThemeChange(val) {
+            appState.themePreference = val;
+            persist();
+            applyCurrentTheme();
+        }
+
+        function toggleParticles() {
+            appState.particlesEnabled = !appState.particlesEnabled;
+            persist();
+            applyCurrentTheme();
+            showToast(appState.particlesEnabled ? 'Погодные эффекты включены' : 'Погодные эффекты выключены');
+        }
+
+        /* ==========================================================================
+           4. CANVAS-АНИМАЦИЯ
+           ========================================================================== */
+        let particleAnimId = null;
+        let particlesArray = [];
+
+        function drawPureWhiteSnowflake(ctx, x, y, radius, opacity, isDetailed) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.globalAlpha = opacity;
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#ffffff';
+            ctx.shadowColor = 'rgba(255, 255, 255, 0.85)';
+            ctx.shadowBlur = isDetailed ? 6 : 3;
+
+            if (!isDetailed) {
+                ctx.beginPath();
+                ctx.arc(0, 0, radius, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.lineWidth = Math.max(1.1, radius * 0.16);
+                ctx.lineCap = 'round';
+                for (let i = 0; i < 6; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(0, -radius);
+                    ctx.moveTo(0, -radius * 0.55);
+                    ctx.lineTo(-radius * 0.28, -radius * 0.78);
+                    ctx.moveTo(0, -radius * 0.55);
+                    ctx.lineTo(radius * 0.28, -radius * 0.78);
+                    ctx.stroke();
+                    ctx.rotate(Math.PI / 3);
+                }
+            }
+            ctx.restore();
+        }
+
+        function initWeatherParticles(themeKey) {
+            const canvas = document.getElementById('weather-canvas');
+            const ctx = canvas.getContext('2d');
+
+            if (particleAnimId) {
+                cancelAnimationFrame(particleAnimId);
+                particleAnimId = null;
+            }
+
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const info = getThemeMetadata(themeKey);
+            if (!appState.particlesEnabled) return;
+
+            if (info.isSnow) {
+                const count = window.innerWidth < 640 ? 45 : 85;
+                particlesArray = [];
+
+                for (let i = 0; i < count; i++) {
+                    const isForeground = i % 4 === 0;
+                    particlesArray.push({
+                        x: Math.random() * canvas.width,
+                        y: Math.random() * canvas.height,
+                        radius: isForeground ? (5.5 + Math.random() * 4.5) : (1.5 + Math.random() * 2.8),
+                        speedY: isForeground ? (0.9 + Math.random() * 1.1) : (0.4 + Math.random() * 0.8),
+                        speedX: (Math.random() - 0.5) * 0.4,
+                        sway: Math.random() * Math.PI * 2,
+                        swaySpeed: 0.008 + Math.random() * 0.015,
+                        rotation: Math.random() * Math.PI * 2,
+                        rotSpeed: (Math.random() - 0.5) * 0.015,
+                        opacity: isForeground ? (0.7 + Math.random() * 0.28) : (0.35 + Math.random() * 0.45),
+                        isDetailed: isForeground
+                    });
+                }
+
+                function animateSnow() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    for (let p of particlesArray) {
+                        p.sway += p.swaySpeed;
+                        p.rotation += p.rotSpeed;
+                        p.y += p.speedY;
+                        p.x += p.speedX + Math.sin(p.sway) * 0.45;
+
+                        if (p.y > canvas.height + 15) {
+                            p.y = -15;
+                            p.x = Math.random() * canvas.width;
+                        }
+                        if (p.x > canvas.width + 15) p.x = -15;
+                        if (p.x < -15) p.x = canvas.width + 15;
+
+                        ctx.save();
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(p.rotation);
+                        drawPureWhiteSnowflake(ctx, 0, 0, p.radius, p.opacity, p.isDetailed);
+                        ctx.restore();
+                    }
+                    particleAnimId = requestAnimationFrame(animateSnow);
+                }
+                animateSnow();
+                return;
+            }
+
+            if (!info.particles || info.particles.length === 0) return;
+
+            const count = window.innerWidth < 640 ? 22 : 38;
+            particlesArray = [];
+
+            for (let i = 0; i < count; i++) {
+                particlesArray.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: 13 + Math.random() * 13,
+                    speedY: 0.6 + Math.random() * 1.3,
+                    speedX: (Math.random() - 0.5) * 0.7,
+                    sway: Math.random() * Math.PI * 2,
+                    swaySpeed: 0.01 + Math.random() * 0.02,
+                    opacity: 0.35 + Math.random() * 0.5,
+                    char: info.particles[Math.floor(Math.random() * info.particles.length)]
+                });
+            }
+
+            function animateSeasonal() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (let p of particlesArray) {
+                    p.sway += p.swaySpeed;
+                    p.y += p.speedY;
+                    p.x += p.speedX + Math.sin(p.sway) * 0.5;
+
+                    if (p.y > canvas.height + 20) {
+                        p.y = -20;
+                        p.x = Math.random() * canvas.width;
+                    }
+                    if (p.x > canvas.width + 20) p.x = -20;
+                    if (p.x < -20) p.x = canvas.width + 20;
+
+                    ctx.save();
+                    ctx.globalAlpha = p.opacity;
+                    ctx.font = `${p.size}px serif`;
+                    ctx.fillText(p.char, p.x, p.y);
+                    ctx.restore();
+                }
+                particleAnimId = requestAnimationFrame(animateSeasonal);
+            }
+            animateSeasonal();
+        }
+
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('weather-canvas');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        /* ==========================================================================
+           5. КАСТОМНЫЙ СЕЛЕКТОР ЦВЕТА РАНГА
+           ========================================================================== */
+        function initColorPopoverPresets() {
+            const grid = document.getElementById('color-presets-grid');
+            grid.innerHTML = '';
+            TIER_COLOR_PRESETS.forEach(hex => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.style.backgroundColor = hex;
+                btn.className = 'w-6 h-6 rounded-lg border border-black/30 hover:scale-110 transition-transform shadow-sm cursor-pointer';
+                btn.title = hex.toUpperCase();
+                btn.onclick = () => applyColorToActiveTier(hex);
+                grid.appendChild(btn);
+            });
+        }
+
+        function openColorPopover(event, tierId, btnEl) {
+            event.stopPropagation();
+            const popover = document.getElementById('color-popover');
+
+            if (activeColorTierId === tierId && !popover.classList.contains('hidden')) {
+                closeColorPopover();
+                return;
+            }
+
+            activeColorTierId = tierId;
+            activeColorButtonEl = btnEl;
+
+            const list = getActiveList();
+            const tier = list.tiers.find(t => t.id === tierId);
+            if (!tier) return;
+
+            syncPopoverControlsWithHex(tier.color);
+            popover.classList.remove('hidden');
+
+            const rect = btnEl.getBoundingClientRect();
+            const popW = 256;
+            const popH = 265;
+            let left = rect.left;
+            let top = rect.bottom + 8;
+
+            if (left + popW > window.innerWidth - 12) {
+                left = window.innerWidth - popW - 12;
+            }
+            if (top + popH > window.innerHeight - 12) {
+                top = rect.top - popH - 8;
+            }
+
+            popover.style.left = `${Math.max(12, left)}px`;
+            popover.style.top = `${Math.max(12, top)}px`;
+        }
+
+        function closeColorPopover() {
+            document.getElementById('color-popover').classList.add('hidden');
+            activeColorTierId = null;
+        }
+
+        document.addEventListener('click', (e) => {
+            const popover = document.getElementById('color-popover');
+            if (!popover.classList.contains('hidden') && !popover.contains(e.target)) {
+                closeColorPopover();
+            }
+        });
+
+        function applyColorToActiveTier(hex) {
+            if (!activeColorTierId) return;
+            const list = getActiveList();
+            const tier = list.tiers.find(t => t.id === activeColorTierId);
+            if (!tier) return;
+
+            tier.color = hex;
+            syncPopoverControlsWithHex(hex);
+
+            const labelBox = document.querySelector(`[data-tier-label-box="${tier.id}"]`);
+            if (labelBox) {
+                labelBox.style.backgroundColor = hex;
+            }
+            persist();
+        }
+
+        function updateCustomColorFromSliders() {
+            const h = parseInt(document.getElementById('custom-hue-slider').value, 10);
+            const l = parseInt(document.getElementById('custom-light-slider').value, 10);
+            document.getElementById('hue-val-label').textContent = `${h}°`;
+            document.getElementById('light-val-label').textContent = `${l}%`;
+
+            const hex = hslToHex(h, 85, l);
+            applyColorToActiveTier(hex);
+        }
+
+        function updateCustomColorFromHex(val) {
+            let clean = val.trim();
+            if (!clean.startsWith('#')) clean = '#' + clean;
+            if (/^#[0-9A-Fa-f]{6}$/.test(clean)) {
+                applyColorToActiveTier(clean);
+            }
+        }
+
+        function syncPopoverControlsWithHex(hex) {
+            document.getElementById('color-preview-swatch').style.backgroundColor = hex;
+            document.getElementById('custom-hex-input').value = hex.toUpperCase();
+            const hsl = hexToHsl(hex);
+            document.getElementById('custom-hue-slider').value = hsl.h;
+            document.getElementById('custom-light-slider').value = hsl.l;
+            document.getElementById('hue-val-label').textContent = `${hsl.h}°`;
+            document.getElementById('light-val-label').textContent = `${hsl.l}%`;
+        }
+
+        function hslToHex(h, s, l) {
+            l /= 100;
+            const a = s * Math.min(l, 1 - l) / 100;
+            const f = n => {
+                const k = (n + h / 30) % 12;
+                const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+                return Math.round(255 * color).toString(16).padStart(2, '0');
+            };
+            return `#${f(0)}${f(8)}${f(4)}`;
+        }
+
+        function hexToHsl(hex) {
+            let r = parseInt(hex.slice(1, 3), 16) / 255;
+            let g = parseInt(hex.slice(3, 5), 16) / 255;
+            let b = parseInt(hex.slice(5, 7), 16) / 255;
+            let max = Math.max(r, g, b), min = Math.min(r, g, b);
+            let h, s, l = (max + min) / 2;
+            if (max === min) {
+                h = s = 0;
+            } else {
+                let d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                switch (max) {
+                    case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                    case g: h = (b - r) / d + 2; break;
+                    case b: h = (r - g) / d + 4; break;
+                }
+                h /= 6;
+            }
+            return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+        }
+
+        /* ==========================================================================
+           6. РЕНДЕРИНГ ИНТЕРФЕЙСА ТИР-ЛИСТА И DRAG-AND-DROP
+           ========================================================================== */
+        function renderAll() {
+            const list = getActiveList();
+            if (!list) return;
+
+            const selector = document.getElementById('tierlist-selector');
+            selector.innerHTML = '';
+            appState.lists.forEach(l => {
+                const opt = document.createElement('option');
+                opt.value = l.id;
+                opt.textContent = l.title;
+                opt.className = 'bg-zinc-900 text-white';
+                if (l.id === list.id) opt.selected = true;
+                selector.appendChild(opt);
+            });
+
+            document.getElementById('display-list-title').textContent = list.title;
+            const dateStr = new Date(list.updatedAt || Date.now()).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+            document.getElementById('display-list-date').textContent = dateStr;
+
+            // Показываем создателя со ссылкой на профиль
+            const creatorEl = document.getElementById('display-list-creator');
+            if (list.creatorName) {
+                creatorEl.textContent = 'Автор: ' + list.creatorName;
+                creatorEl.classList.remove('hidden');
+                creatorEl.onclick = (e) => {
+                    e.preventDefault();
+                    location.href = 'authorize.html?user=' + encodeURIComponent(list.creatorLogin || '');
+                };
+                creatorEl.style.cursor = 'pointer';
+                creatorEl.classList.add('text-accent-hover', 'hover:underline');
+            } else {
+                creatorEl.classList.add('hidden');
+                creatorEl.onclick = null;
+            }
+
+            document.getElementById('caption-mode-selector').value = list.captionMode || 'overlay';
+
+            const labelWidth = Number(list.tierLabelWidth) || 128;
+
+            sortableInstances.forEach(inst => inst.destroy());
+            sortableInstances = [];
+
+            const tiersContainer = document.getElementById('tiers-container');
+            if (!tiersContainer) return;
+            tiersContainer.innerHTML = '';
+
+            list.tiers.forEach((tier, index) => {
+                const row = document.createElement('div');
+                row.className = 'tier-row flex items-stretch min-h-[96px] tier-row-bg border-b border-white/10 last:border-b-0';
+
+                const labelBox = document.createElement('div');
+                labelBox.dataset.tierLabelBox = tier.id;
+                labelBox.style.backgroundColor = tier.color;
+                labelBox.style.width = `${labelWidth}px`;
+                labelBox.className = 'tier-label-box flex-shrink-0 flex flex-col items-center justify-center p-2 text-zinc-950 font-black text-center relative group select-none';
+                
+                const titleDiv = document.createElement('div');
+                titleDiv.contentEditable = true;
+                titleDiv.spellcheck = false;
+                titleDiv.textContent = tier.label;
+                titleDiv.className = 'w-full text-sm sm:text-base leading-snug break-words overflow-wrap-normal focus:outline-none focus:bg-black/15 rounded px-1 cursor-text';
+                titleDiv.style.overflowWrap = 'normal';
+                titleDiv.style.wordBreak = 'normal';
+                titleDiv.style.hyphens = 'none';
+                titleDiv.onblur = () => {
+                    const newText = titleDiv.textContent.trim() || 'Ранг';
+                    tier.label = newText;
+                    titleDiv.textContent = newText;
+                    persist();
+                };
+                titleDiv.onkeydown = (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        titleDiv.blur();
+                    }
+                };
+                labelBox.appendChild(titleDiv);
+
+                const colorTrigger = document.createElement('button');
+                colorTrigger.type = 'button';
+                colorTrigger.title = 'Выбрать цвет ранга';
+                colorTrigger.className = 'no-export opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity mt-1.5 px-2 py-0.5 rounded-full bg-black/25 hover:bg-black/45 text-zinc-950 flex items-center gap-1 text-[10px] font-bold shadow-sm cursor-pointer';
+                colorTrigger.innerHTML = `<svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4 2a2 2 0 00-2 2v11a3 3 0 106 0V4a2 2 0 00-2-2H4zm1 14a1 1 0 100-2 1 1 0 000 2zm5-1.757l4.9-4.9a2 2 0 000-2.828L13.485 5.1a2 2 0 00-2.828 0L10 5.757v8.486zM16 18H9.071l6-6H16a2 2 0 012 2v2a2 2 0 01-2 2z" clip-rule="evenodd"/></svg><span>Цвет</span>`;
+                colorTrigger.onclick = (e) => openColorPopover(e, tier.id, colorTrigger);
+                labelBox.appendChild(colorTrigger);
+
+                const resizer = document.createElement('div');
+                resizer.className = 'tier-resizer no-export';
+                resizer.title = 'Потяните влево или вправо, чтобы изменить ширину рангов';
+                attachTierWidthResizer(resizer);
+
+                const dropZone = document.createElement('div');
+                dropZone.dataset.containerId = tier.id;
+                dropZone.className = 'tier-dropzone flex-1 p-2 flex flex-wrap gap-2 items-center content-start min-h-[96px]';
+
+                const controls = document.createElement('div');
+                controls.className = 'no-export w-9 sm:w-10 flex-shrink-0 flex flex-col items-center justify-center gap-1 border-l border-white/10 bg-black/25 text-zinc-400';
+                controls.innerHTML = `
+                    <button onclick="moveTierRow(${index}, -1)" title="Поднять выше" class="p-1 hover:text-white transition ${index === 0 ? 'opacity-25 pointer-events-none' : ''}">▲</button>
+                    <button onclick="deleteTierRow('${tier.id}')" title="Удалить ранг" class="p-1 hover:text-rose-400 transition text-xs">✕</button>
+                    <button onclick="moveTierRow(${index}, 1)" title="Опустить ниже" class="p-1 hover:text-white transition ${index === list.tiers.length - 1 ? 'opacity-25 pointer-events-none' : ''}">▼</button>
+                `;
+
+                row.appendChild(labelBox);
+                row.appendChild(resizer);
+                row.appendChild(dropZone);
+                row.appendChild(controls);
+                tiersContainer.appendChild(row);
+
+                const rowItems = Object.values(list.items)
+                    .filter(item => item.containerId === tier.id)
+                    .sort((a, b) => a.order - b.order);
+
+                rowItems.forEach(item => {
+                    dropZone.appendChild(createItemElement(item, list));
+                });
+
+                initSortableZone(dropZone);
+            });
+
+            const poolEl = document.getElementById('unassigned-pool');
+            poolEl.dataset.containerId = 'pool';
+            poolEl.innerHTML = '';
+
+            const poolItems = Object.values(list.items)
+                .filter(item => !item.containerId || item.containerId === 'pool')
+                .sort((a, b) => a.order - b.order);
+
+            document.getElementById('pool-counter').textContent = poolItems.length;
+
+            if (poolItems.length === 0) {
+                const emptyHint = document.createElement('div');
+                emptyHint.className = 'w-full text-center py-6 text-xs opacity-50 pointer-events-none select-none';
+                emptyHint.textContent = 'Перетащите сюда изображения с компьютера, нажмите «Добавить игру» или вставьте из буфера (Ctrl+V)';
+                poolEl.appendChild(emptyHint);
+            } else {
+                poolItems.forEach(item => {
+                    poolEl.appendChild(createItemElement(item, list));
+                });
+            }
+
+            initSortableZone(poolEl);
+        }
+
+        function attachTierWidthResizer(resizerEl) {
+            const startResize = (clientX) => {
+                const list = getActiveList();
+                if (!list) return;
+
+                const startX = clientX;
+                const startWidth = Number(list.tierLabelWidth) || 128;
+                const minWidth = 72;
+                const maxWidth = Math.max(200, Math.min(420, window.innerWidth - 180));
+
+                resizerEl.classList.add('is-resizing');
+                document.body.style.cursor = 'col-resize';
+                document.body.style.userSelect = 'none';
+
+                let currentWidth = startWidth;
+
+                const onMove = (moveX) => {
+                    const deltaX = moveX - startX;
+                    currentWidth = Math.max(minWidth, Math.min(maxWidth, Math.round(startWidth + deltaX)));
+                    document.querySelectorAll('.tier-label-box').forEach(box => {
+                        box.style.width = `${currentWidth}px`;
+                    });
+                };
+
+                const onMouseMove = (e) => onMove(e.clientX);
+                const onTouchMove = (e) => {
+                    if (e.touches && e.touches.length > 0) {
+                        onMove(e.touches[0].clientX);
+                    }
+                };
+
+                const finishResize = () => {
+                    window.removeEventListener('mousemove', onMouseMove);
+                    window.removeEventListener('mouseup', finishResize);
+                    window.removeEventListener('touchmove', onTouchMove);
+                    window.removeEventListener('touchend', finishResize);
+
+                    resizerEl.classList.remove('is-resizing');
+                    document.body.style.cursor = '';
+                    document.body.style.userSelect = '';
+
+                    if (currentWidth !== startWidth) {
+                        list.tierLabelWidth = currentWidth;
+                        persist();
+                    }
+                };
+
+                window.addEventListener('mousemove', onMouseMove);
+                window.addEventListener('mouseup', finishResize);
+                window.addEventListener('touchmove', onTouchMove, { passive: true });
+                window.addEventListener('touchend', finishResize);
+            };
+
+            resizerEl.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                startResize(e.clientX);
+            });
+
+            resizerEl.addEventListener('touchstart', (e) => {
+                if (e.touches && e.touches.length > 0) {
+                    startResize(e.touches[0].clientX);
+                }
+            }, { passive: true });
+        }
+
+        function createItemElement(item, list) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'item-wrapper';
+            wrapper.dataset.itemId = item.id;
+
+            const itemShape = item.shape || list.defaultShape || list.shape || 'square';
+
+            const card = document.createElement('div');
+            card.className = `tier-item shape-${itemShape} flex items-center justify-center shadow-md`;
+
+            if (item.image) {
+                const img = document.createElement('img');
+                img.src = item.image;
+                img.alt = item.label || 'Элемент';
+                img.className = 'w-full h-full object-cover pointer-events-none';
+                card.appendChild(img);
+            } else {
+                card.style.backgroundColor = item.bgColor || '#4f46e5';
+                const textOnly = document.createElement('span');
+                textOnly.textContent = item.label || 'Текст';
+                textOnly.className = 'px-2 text-center font-bold text-xs sm:text-sm text-white leading-tight break-words pointer-events-none';
+                card.appendChild(textOnly);
+            }
+
+            if (item.image && item.label && list.captionMode === 'overlay') {
+                const cap = document.createElement('div');
+                cap.className = 'item-caption-overlay';
+                cap.textContent = item.label;
+                card.appendChild(cap);
+            }
+
+            const actions = document.createElement('div');
+            actions.className = 'no-export item-actions absolute top-1 right-1 flex gap-1 z-30';
+            actions.innerHTML = `
+                <button onclick="openEditItemModal('${item.id}')" title="Изменить подпись и форму" class="w-5 h-5 rounded bg-black/80 hover:bg-indigo-600 text-white text-[10px] flex items-center justify-center shadow">✎</button>
+                <button onclick="deleteItem('${item.id}')" title="Удалить" class="w-5 h-5 rounded bg-black/80 hover:bg-rose-600 text-white text-[10px] flex items-center justify-center shadow">✕</button>
+            `;
+            wrapper.appendChild(actions);
+            wrapper.appendChild(card);
+
+            if (item.image && item.label && list.captionMode === 'below') {
+                const belowCap = document.createElement('div');
+                belowCap.className = 'caption-below-text';
+                belowCap.textContent = item.label;
+                wrapper.appendChild(belowCap);
+            }
+
+            return wrapper;
+        }
+
+        function initSortableZone(el) {
+            const sortable = new Sortable(el, {
+                group: 'tierlist-items',
+                animation: 160,
+                ghostClass: 'sortable-ghost',
+                delay: 60,
+                delayOnTouchOnly: true,
+                forceFallback: true,
+                fallbackOnBody: true,
+                scroll: true,
+                bubbleScroll: true,
+                scrollSensitivity: 80,
+                scrollSpeed: 20,
+                onEnd: function () {
+                    syncPositionsFromDOM();
+                }
+            });
+            sortableInstances.push(sortable);
+        }
+
+        function syncPositionsFromDOM() {
+            const list = getActiveList();
+            if (!list) return;
+
+            const zones = document.querySelectorAll('[data-container-id]');
+            zones.forEach(zone => {
+                const containerId = zone.dataset.containerId;
+                const wrappers = zone.querySelectorAll('.item-wrapper');
+                wrappers.forEach((el, idx) => {
+                    const itemId = el.dataset.itemId;
+                    if (list.items[itemId]) {
+                        list.items[itemId].containerId = containerId;
+                        list.items[itemId].order = idx;
+                    }
+                });
+            });
+
+            const poolCount = Object.values(list.items).filter(i => !i.containerId || i.containerId === 'pool').length;
+            const counterEl = document.getElementById('pool-counter');
+            if (counterEl) counterEl.textContent = poolCount;
+
+            persist();
+        }
+
+        /* ==========================================================================
+           7. КОМПАКТНОЕ СЖАТИЕ ФОТО ДЛЯ МИНИМАЛЬНОГО РОСТА HTML
+           ========================================================================== */
+        function compressImageFile(file) {
+            return new Promise((resolve, reject) => {
+                if (file.type === 'image/svg+xml') {
+                    const reader = new FileReader();
+                    reader.onload = (e) => resolve(e.target.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const MAX_SIZE = 240;
+                        let w = img.width;
+                        let h = img.height;
+
+                        if (w > MAX_SIZE || h > MAX_SIZE) {
+                            if (w > h) {
+                                h = Math.max(1, Math.round((h * MAX_SIZE) / w));
+                                w = MAX_SIZE;
+                            } else {
+                                w = Math.max(1, Math.round((w * MAX_SIZE) / h));
+                                h = MAX_SIZE;
+                            }
+                        }
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+
+                        let dataUrl = canvas.toDataURL('image/webp', 0.72);
+                        if (!dataUrl.startsWith('data:image/webp')) {
+                            dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+                        }
+                        resolve(dataUrl);
+                    };
+                    img.onerror = () => resolve(e.target.result);
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function processUploadedFiles(files) {
+            const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
+            if (imageFiles.length === 0) {
+                showToast('Пожалуйста, выберите файлы изображений');
+                return;
+            }
+
+            pendingUploads = [];
+            for (const file of imageFiles) {
+                try {
+                    const optimizedDataUrl = await compressImageFile(file);
+                    const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+                    pendingUploads.push({
+                        tempId: uid(),
+                        label: cleanName,
+                        image: optimizedDataUrl,
+                        shape: batchUploadShape
+                    });
+                } catch (err) {
+                    console.error('Ошибка обработки файла:', file.name, err);
+                }
+            }
+
+            if (pendingUploads.length > 0) {
+                openUploadModal();
+            }
+        }
+
+        function openUploadModal() {
+            const modal = document.getElementById('upload-preview-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            renderUploadPreviewGrid();
+        }
+
+        function closeUploadModal() {
+            const modal = document.getElementById('upload-preview-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingUploads = [];
+        }
+
+        function applyBatchShape(shape) {
+            batchUploadShape = shape;
+            pendingUploads.forEach(item => item.shape = shape);
+            renderUploadPreviewGrid();
+        }
+
+        function renderUploadPreviewGrid() {
+            document.querySelectorAll('.batch-shape-btn').forEach(btn => {
+                if (btn.dataset.shape === batchUploadShape) {
+                    btn.classList.add('btn-accent');
+                } else {
+                    btn.classList.remove('btn-accent');
+                }
+            });
+
+            const grid = document.getElementById('upload-preview-grid');
+            grid.innerHTML = '';
+
+            pendingUploads.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'card-bg border rounded-2xl p-3 flex flex-col items-center gap-2.5 relative';
+
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.textContent = '✕';
+                removeBtn.title = 'Убрать это фото';
+                removeBtn.className = 'absolute top-2 right-2 w-6 h-6 rounded-lg bg-black/40 hover:bg-rose-600 text-xs flex items-center justify-center transition';
+                removeBtn.onclick = () => {
+                    pendingUploads.splice(index, 1);
+                    if (pendingUploads.length === 0) {
+                        closeUploadModal();
+                    } else {
+                        renderUploadPreviewGrid();
+                    }
+                };
+                card.appendChild(removeBtn);
+
+                const previewBox = document.createElement('div');
+                previewBox.className = 'h-28 flex items-center justify-center w-full';
+                const imgPreview = document.createElement('div');
+                imgPreview.className = `shape-${item.shape} overflow-hidden border border-white/15 shadow-md flex-shrink-0 bg-zinc-900`;
+                imgPreview.innerHTML = `<img src="${item.image}" class="w-full h-full object-cover">`;
+                previewBox.appendChild(imgPreview);
+                card.appendChild(previewBox);
+
+                const shapeSelect = document.createElement('select');
+                shapeSelect.className = 'w-full bg-black/30 border border-white/10 rounded-lg px-2 py-1 text-xs font-medium focus:outline-none cursor-pointer';
+                const shapes = [
+                    { val: 'square', text: 'Форма: Квадрат (1:1)' },
+                    { val: 'rounded', text: 'Форма: Скруглённый' },
+                    { val: 'circle', text: 'Форма: Круг' },
+                    { val: 'landscape', text: 'Форма: Прямоугольник 16:9' },
+                    { val: 'portrait', text: 'Форма: Портрет 3:4' }
+                ];
+                shapes.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s.val;
+                    opt.textContent = s.text;
+                    opt.className = 'bg-zinc-900';
+                    if (item.shape === s.val) opt.selected = true;
+                    shapeSelect.appendChild(opt);
+                });
+                shapeSelect.onchange = (e) => {
+                    item.shape = e.target.value;
+                    renderUploadPreviewGrid();
+                };
+                card.appendChild(shapeSelect);
+
+                const nameInput = document.createElement('input');
+                nameInput.type = 'text';
+                nameInput.value = item.label;
+                nameInput.placeholder = 'Название карточки...';
+                nameInput.className = 'w-full bg-black/30 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-white/40';
+                nameInput.oninput = (e) => {
+                    item.label = e.target.value;
+                };
+                card.appendChild(nameInput);
+
+                grid.appendChild(card);
+            });
+
+            document.getElementById('upload-modal-count').textContent = `Готово к добавлению: ${pendingUploads.length}`;
+        }
+
+        async function confirmUploadItems() {
+            const list = getActiveList();
+            if (!list || pendingUploads.length === 0) return;
+
+            const baseOrder = Object.keys(list.items).length;
+            pendingUploads.forEach((p, idx) => {
+                const id = 'item_' + uid();
+                list.items[id] = {
+                    id,
+                    label: p.label.trim(),
+                    image: p.image,
+                    shape: p.shape,
+                    bgColor: null,
+                    containerId: 'pool',
+                    order: baseOrder + idx
+                };
+            });
+
+            const count = pendingUploads.length;
+            closeUploadModal();
+            await persist();
+            renderAll();
+            showToast(`Добавлено карточек: ${count} 📸`);
+        }
+
+        function handleFileSelect(event) {
+            if (event.target.files && event.target.files.length > 0) {
+                processUploadedFiles(event.target.files);
+                event.target.value = '';
+            }
+        }
+
+        const poolDropZone = document.getElementById('unassigned-pool');
+        poolDropZone.addEventListener('dragover', (e) => {
+            if (e.dataTransfer && e.dataTransfer.types.includes('Files')) {
+                e.preventDefault();
+                poolDropZone.classList.add('border-white/40', 'bg-white/5');
+            }
+        });
+        poolDropZone.addEventListener('dragleave', () => {
+            poolDropZone.classList.remove('border-white/40', 'bg-white/5');
+        });
+        poolDropZone.addEventListener('drop', (e) => {
+            poolDropZone.classList.remove('border-white/40', 'bg-white/5');
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                e.preventDefault();
+                processUploadedFiles(e.dataTransfer.files);
+            }
+        });
+
+        window.addEventListener('paste', (e) => {
+            if (e.clipboardData && e.clipboardData.files && e.clipboardData.files.length > 0) {
+                processUploadedFiles(e.clipboardData.files);
+            }
+        });
+
+        /* ==========================================================================
+           8. УПРАВЛЕНИЕ ТИР-ЛИСТАМИ, РАНГАМИ И КАРТОЧКАМИ
+           ========================================================================== */
+        document.getElementById('tierlist-selector').addEventListener('change', (e) => {
+            appState.activeListId = e.target.value;
+            persist();
+            renderAll();
+        });
+
+        function createNewTierList() {
+            const num = appState.lists.length + 1;
+            const newList = createDefaultTierList(`Тир-лист #${num}`);
+            appState.lists.push(newList);
+            appState.activeListId = newList.id;
+            persist();
+            renderAll();
+            showToast('Создан новый тир-лист ✨');
+        }
+
+        function deleteCurrentTierList() {
+            if (appState.lists.length <= 1) {
+                showToast('Нельзя удалить единственный тир-лист!');
+                return;
+            }
+            const idx = appState.lists.findIndex(l => l.id === appState.activeListId);
+            if (idx !== -1) {
+                appState.lists.splice(idx, 1);
+                appState.activeListId = appState.lists[0].id;
+                persist();
+                renderAll();
+                showToast('Тир-лист удален 🗑️');
+            }
+        }
+
+        function openRenameListModal() {
+            const list = getActiveList();
+            document.getElementById('rename-list-input').value = list.title;
+            const modal = document.getElementById('rename-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('rename-list-input').focus();
+        }
+
+        function closeRenameModal() {
+            const modal = document.getElementById('rename-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmRenameList() {
+            const val = document.getElementById('rename-list-input').value.trim();
+            if (val) {
+                getActiveList().title = val;
+                persist();
+                renderAll();
+            }
+            closeRenameModal();
+        }
+
+        function addNewTierRow() {
+            const list = getActiveList();
+            const palette = ['#7fffff', '#7fbfff', '#a78bfa', '#f472b6', '#34d399', '#fbbf24'];
+            const randomColor = palette[list.tiers.length % palette.length];
+            list.tiers.push({
+                id: 'tier_' + uid(),
+                label: 'Новый',
+                color: randomColor
+            });
+            persist();
+            renderAll();
+        }
+
+        function deleteTierRow(tierId) {
+            const list = getActiveList();
+            if (list.tiers.length <= 1) {
+                showToast('Должен остаться хотя бы один ранг!');
+                return;
+            }
+            Object.values(list.items).forEach(item => {
+                if (item.containerId === tierId) {
+                    item.containerId = 'pool';
+                }
+            });
+            list.tiers = list.tiers.filter(t => t.id !== tierId);
+            persist();
+            renderAll();
+            showToast('Ранг удален, карточки возвращены в пул');
+        }
+
+        function moveTierRow(index, direction) {
+            const list = getActiveList();
+            const targetIndex = index + direction;
+            if (targetIndex < 0 || targetIndex >= list.tiers.length) return;
+            const temp = list.tiers[index];
+            list.tiers[index] = list.tiers[targetIndex];
+            list.tiers[targetIndex] = temp;
+            persist();
+            renderAll();
+        }
+
+        function setCaptionMode(mode) {
+            getActiveList().captionMode = mode;
+            persist();
+            renderAll();
+        }
+
+        function resetAllPlacements() {
+            const list = getActiveList();
+            Object.values(list.items).forEach(item => {
+                item.containerId = 'pool';
+            });
+            persist();
+            renderAll();
+            showToast('Все карточки возвращены в нижний пул ↺');
+        }
+
+        function initTextCardSwatches() {
+            const container = document.getElementById('text-card-swatches');
+            container.innerHTML = '';
+            TEXT_CARD_COLORS.forEach(hex => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.color = hex;
+                btn.style.backgroundColor = hex;
+                btn.className = 'text-swatch-btn w-7 h-7 rounded-lg border border-white/20 transition-transform hover:scale-110 cursor-pointer';
+                btn.onclick = () => selectTextCardColor(hex);
+                container.appendChild(btn);
+            });
+        }
+
+        function selectTextCardColor(hex) {
+            selectedTextCardColor = hex;
+            document.querySelectorAll('.text-swatch-btn').forEach(btn => {
+                if (btn.dataset.color === hex) {
+                    btn.classList.add('ring-2', 'ring-white', 'scale-110');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-white', 'scale-110');
+                }
+            });
+        }
+
+        function selectSingleItemShape(shape) {
+            selectedModalShape = shape;
+            document.querySelectorAll('.single-shape-btn').forEach(btn => {
+                if (btn.dataset.shape === shape) {
+                    btn.classList.add('btn-accent');
+                } else {
+                    btn.classList.remove('btn-accent');
+                }
+            });
+        }
+
+        function openEditItemModal(itemId) {
+            const list = getActiveList();
+            const item = list.items[itemId];
+            if (!item) return;
+
+            editingItemId = itemId;
+            isCreatingTextCard = false;
+            document.getElementById('item-modal-title').textContent = 'Редактировать карточку';
+            document.getElementById('item-label-input').value = item.label || '';
+            selectSingleItemShape(item.shape || 'square');
+
+            const colorGroup = document.getElementById('text-card-color-group');
+            if (!item.image) {
+                colorGroup.classList.remove('hidden');
+                selectTextCardColor(item.bgColor || '#4f46e5');
+            } else {
+                colorGroup.classList.add('hidden');
+            }
+
+            const modal = document.getElementById('item-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('item-label-input').focus();
+        }
+
+        function openTextCardModal() {
+            editingItemId = null;
+            isCreatingTextCard = true;
+            document.getElementById('item-modal-title').textContent = 'Новая текстовая карточка';
+            document.getElementById('item-label-input').value = '';
+            selectSingleItemShape('square');
+            document.getElementById('text-card-color-group').classList.remove('hidden');
+            selectTextCardColor('#4f46e5');
+
+            const modal = document.getElementById('item-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('item-label-input').focus();
+        }
+
+        function closeItemModal() {
+            const modal = document.getElementById('item-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveItemModal() {
+            const list = getActiveList();
+            const label = document.getElementById('item-label-input').value.trim();
+
+            if (isCreatingTextCard) {
+                if (!label) {
+                    showToast('Введите текст карточки');
+                    return;
+                }
+                const id = 'item_' + uid();
+                list.items[id] = {
+                    id,
+                    label,
+                    image: null,
+                    shape: selectedModalShape,
+                    bgColor: selectedTextCardColor,
+                    containerId: 'pool',
+                    order: Object.keys(list.items).length
+                };
+                showToast('Текстовая карточка создана!');
+            } else if (editingItemId && list.items[editingItemId]) {
+                list.items[editingItemId].label = label;
+                list.items[editingItemId].shape = selectedModalShape;
+                if (!list.items[editingItemId].image) {
+                    list.items[editingItemId].bgColor = selectedTextCardColor;
+                }
+            }
+
+            persist();
+            renderAll();
+            closeItemModal();
+        }
+
+        function deleteItem(itemId) {
+            const list = getActiveList();
+            delete list.items[itemId];
+            persist();
+            renderAll();
+        }
+
+        /* ==========================================================================
+           9. ЭКСПОРТ ГОТОВОГО ТИР-ЛИСТА В PNG
+           ========================================================================== */
+        async function exportToPNG() {
+            const captureEl = document.getElementById('tierlist-capture-area');
+            const btn = document.getElementById('export-btn');
+            const originalHTML = btn.innerHTML;
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<span>⏳ Создание PNG...</span>';
+                captureEl.classList.add('exporting-mode');
+
+                await new Promise(r => setTimeout(r, 100));
+
+                const canvas = await html2canvas(captureEl, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--bg-main').trim() || '#141417'
+                });
+
+                const link = document.createElement('a');
+                const safeTitle = (getActiveList().title || 'mashapiki_tierlist').replace(/[^a-zA-Zа-яА-Я0-9_-]/g, '_');
+                link.download = `tierlists_${safeTitle}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+
+                showToast('Тир-лист успешно скачан в PNG! 🎉');
+            } catch (err) {
+                console.error('Ошибка экспорта PNG:', err);
+                showToast('Не удалось создать PNG');
+            } finally {
+                captureEl.classList.remove('exporting-mode');
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+            }
+        }
+
+        /* ==========================================================================
+           10. УВЕДОМЛЕНИЯ (TOAST) И ЗАПУСК ПРИЛОЖЕНИЯ
+           ========================================================================== */
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'panel-bg border border-white/15 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0';
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Обмен состоянием с главной страницей для создания переносимой копии
+        window.addEventListener('message', async (event) => {
+            if (event.data?.type !== 'PORTABLE_SITE_GET_STATE') return;
+            try {
+                syncPositionsFromDOM();
+                await persist();
+                const payload = { type: 'PORTABLE_SITE_STATE', requestId: event.data.requestId, site: 'mashup', state: appState, html: '<!DOCTYPE html>\n' + document.documentElement.outerHTML };
+                window.parent.postMessage(payload, '*');
+            } catch (error) {
+                window.parent.postMessage({ type: 'PORTABLE_SITE_ERROR', requestId: event.data.requestId, error: String(error) }, '*');
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            await initCurrentUser();
+            initColorPopoverPresets();
+            initTextCardSwatches();
+
+            // Если авторизован, пробуем загрузить тир-листы с сервера
+            if (currentUser) {
+                try {
+                    const res = await fetch('/api/mashup/user-lists', { credentials: 'same-origin' });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.ok && data.lists && data.lists.length > 0) {
+                            appState.lists = data.lists;
+                            appState.activeListId = appState.lists[0].id;
+                            await saveStateToDB(appState);
+                            applyCurrentTheme();
+                            renderAll();
+                            return;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Не удалось загрузить тир-листы с сервера:', e);
+                }
+            }
+
+            const saved = await loadStateFromDB();
+            const embedded = readEmbeddedState();
+
+            if (saved && Array.isArray(saved.lists) && saved.lists.length > 0 && embedded) {
+                // Если в HTML вшито более свежее состояние (например, принесли обновлённый файл), берём его
+                if ((embedded.updatedAt || 0) > (saved.updatedAt || 0)) {
+                    appState = embedded;
+                    await saveStateToDB(appState);
+                } else {
+                    appState = saved;
+                }
+            } else if (saved && Array.isArray(saved.lists) && saved.lists.length > 0) {
+                appState = saved;
+            } else if (embedded) {
+                appState = embedded;
+                await saveStateToDB(appState);
+            } else {
+                const initialList = createDefaultTierList('Тир-лист');
+                appState.lists = [initialList];
+                appState.activeListId = initialList.id;
+                await persist();
+            }
+
+            applyCurrentTheme();
+            renderAll();
+        });
+    </script>
+
+    
+
+    <!-- Библиотека игр: общий каталог + игры, добавленные пользователями -->
+    <script>
+        async function apiFetchJSON(url, options) {
+            const res = await fetch(url, Object.assign({ cache: 'no-store', headers: { 'ngrok-skip-browser-warning': 'true' } }, options || {}));
+            const data = await res.json().catch(function () { return null; });
+            if (!res.ok) throw new Error((data && data.error) || ('HTTP ' + res.status));
+            return data;
+        }
+
+        let libFilters = { year: '', genre: '', platform: '' };
+        const LIB_LIMIT = 24;
+        let libOffset = 0;
+        let libLoading = false;
+        let libAllGames = [];
+        let libHasMore = true;
+        const LIB_GENRES = ['Action', 'Adventure', 'RPG', 'Strategy', 'Shooter', 'Simulation', 'Sports', 'Racing', 'Fighting', 'Indie', 'Puzzle', 'Horror', 'Platformer', 'Card Game', 'MMO', 'Survival', 'Sandbox', 'Stealth', 'Visual Novel', 'Arcade'];
+        const LIB_PLATFORMS = ['PC', 'PlayStation', 'Xbox', 'Nintendo Switch'];
+        const LIB_YEARS = (function() { const arr = []; const y = new Date().getFullYear(); for (let i = y; i >= 1996; i--) arr.push(String(i)); return arr; })();
+
+        async function runGameLibrarySearch(reset) {
+            if (reset) { libOffset = 0; libAllGames = []; libHasMore = true; const host = document.getElementById('game-library-results'); if (host) host.innerHTML = ''; }
+            const input = document.getElementById('game-library-search-input');
+            const q = input ? (input.value || '').trim() : '';
+            const params = new URLSearchParams();
+            if (q) params.set('q', q);
+            if (libFilters.year) params.set('year', libFilters.year);
+            if (libFilters.genre) params.set('genre', libFilters.genre);
+            if (libFilters.platform) params.set('platform', libFilters.platform);
+            params.set('limit', String(LIB_LIMIT));
+            params.set('offset', String(libOffset));
+            const qs = params.toString();
+            try {
+                const data = await apiFetchJSON('/api/library/search' + (qs ? '?' + qs : ''));
+                const games = Array.isArray(data.games) ? data.games : [];
+                if (reset) libAllGames = games.slice();
+                else { const existing = new Set(libAllGames.map(function (g) { return String(g.steamAppId || g.id || ''); })); games.forEach(function (g) { const k = String(g.steamAppId || g.id || ''); if (!k || !existing.has(k)) { libAllGames.push(g); existing.add(k); } }); }
+                libHasMore = (typeof data.hasMore === 'boolean') ? data.hasMore : (games.length >= LIB_LIMIT);
+                renderGameLibraryResults(libAllGames);
+                if (games.length > 0) libOffset += games.length;
+            } catch (err) { console.warn('[library] search failed:', err); if (reset) renderGameLibraryResults([]); }
+        }
+
+        async function loadGameLibraryMore() { if (libLoading || !libHasMore) return; libLoading = true; try { await runGameLibrarySearch(false); } finally { libLoading = false; } }
+
+        function renderGameLibraryFilters() {
+            const host = document.getElementById('game-library-filters'); if (!host) return; host.innerHTML = '';
+            const wrap = document.createElement('div'); wrap.className = 'flex flex-wrap items-center gap-2';
+            const yearSel = document.createElement('select'); yearSel.id = 'game-library-filter-year'; yearSel.className = 'card-bg border rounded-xl px-2.5 py-1.5 text-xs font-medium';
+            yearSel.innerHTML = '<option value="">Все годы</option>' + LIB_YEARS.map(function (y) { return '<option value="' + y + '">' + y + '</option>'; }).join(''); yearSel.value = libFilters.year || ''; yearSel.onchange = function () { libFilters.year = yearSel.value; runGameLibrarySearch(true); };
+            const genreSel = document.createElement('select'); genreSel.id = 'game-library-filter-genre'; genreSel.className = 'card-bg border rounded-xl px-2.5 py-1.5 text-xs font-medium';
+            genreSel.innerHTML = '<option value="">Все жанры</option>' + LIB_GENRES.map(function (g) { return '<option value="' + g + '">' + g + '</option>'; }).join(''); genreSel.value = libFilters.genre || ''; genreSel.onchange = function () { libFilters.genre = genreSel.value; runGameLibrarySearch(true); };
+            const platformSel = document.createElement('select'); platformSel.id = 'game-library-filter-platform'; platformSel.className = 'card-bg border rounded-xl px-2.5 py-1.5 text-xs font-medium';
+            platformSel.innerHTML = '<option value="">Все платформы</option>' + LIB_PLATFORMS.map(function (p) { return '<option value="' + p + '">' + p + '</option>'; }).join(''); platformSel.value = libFilters.platform || ''; platformSel.onchange = function () { libFilters.platform = platformSel.value; runGameLibrarySearch(true); };
+            const resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.className = 'card-bg border rounded-xl px-2.5 py-1.5 text-xs font-semibold'; resetBtn.textContent = 'Сбросить'; resetBtn.onclick = function () { libFilters.year = ''; libFilters.genre = ''; libFilters.platform = ''; renderGameLibraryFilters(); runGameLibrarySearch(true); };
+            wrap.appendChild(yearSel); wrap.appendChild(genreSel); wrap.appendChild(platformSel); wrap.appendChild(resetBtn); host.appendChild(wrap);
+        }
+
+        function renderGameLibraryResults(games) {
+            const host = document.getElementById('game-library-results'); if (!host) return; host.innerHTML = '';
+            const list = Array.isArray(games) ? games : [];
+            if (!list || list.length === 0) { host.innerHTML = '<div class="col-span-full text-center py-8 text-xs opacity-60">Игра не найдена</div>'; return; }
+            list.forEach(function (game) {
+                const card = document.createElement('div'); card.className = 'card-bg border rounded-2xl p-3 flex flex-col gap-2';
+                const wrap = document.createElement('div'); wrap.className = 'relative w-full aspect-video rounded-xl overflow-hidden bg-black/30 flex items-center justify-center';
+                const img = document.createElement('img'); img.src = game.cover || ''; img.className = 'w-full h-full object-cover'; img.onerror = function () { img.style.display = 'none'; }; wrap.appendChild(img);
+                const fallback = document.createElement('div'); fallback.className = 'w-full h-full flex items-center justify-center text-2xl font-black text-white/40'; fallback.textContent = String((game.name || '?').trim().charAt(0) || '?').toUpperCase(); wrap.appendChild(fallback); card.appendChild(wrap);
+                const nameEl = document.createElement('div'); nameEl.className = 'text-xs font-bold leading-tight'; nameEl.textContent = game.name; card.appendChild(nameEl);
+                const meta = document.createElement('div'); meta.className = 'text-[10px] opacity-60'; meta.textContent = game.steamAppId ? ('Steam #' + game.steamAppId) : 'Библиотека'; card.appendChild(meta);
+                const addBtn = document.createElement('button'); addBtn.type = 'button'; addBtn.className = 'btn-accent w-full py-1.5 rounded-xl text-xs font-bold'; addBtn.textContent = 'Добавить игру'; addBtn.onclick = function () { addGameToList(game); }; card.appendChild(addBtn);
+                host.appendChild(card);
+            });
+        }
+
+        async function addGameToList(game) {
+            const list = (typeof getActiveList === 'function') ? getActiveList() : null;
+            if (!list) return false;
+            const gameName = (game && game.name) ? game.name : 'Игра';
+            const cover = (game && game.cover) ? game.cover : '';
+            const id = 'item_' + ((typeof uid === 'function') ? uid() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)));
+            list.items[id] = { id: id, label: gameName, image: cover, shape: (typeof batchUploadShape !== 'undefined') ? batchUploadShape : 'square', bgColor: null, containerId: 'pool', order: Object.keys(list.items).length };
+            const payload = { name: gameName, steamAppId: (game && game.steamAppId) || '', cover: cover, releaseDate: (game && game.releaseDate) || '', genres: (game && game.genres) || [], platforms: (game && game.platforms) || [], source: (game && game.source) || 'user' };
+            try { await apiFetchJSON('/api/library/add', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); } catch (err) { console.warn('[library] add failed:', err); }
+            if (typeof persist === 'function') await persist();
+            if (typeof renderAll === 'function') renderAll();
+            if (typeof showToast === 'function') showToast('Игра добавлена в тир-лист');
+            return true;
+        }
+
+        function openGameLibraryModal() {
+            const modal = document.getElementById('game-library-modal'); if (!modal) return;
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+            const input = document.getElementById('game-library-search-input'); if (input) { input.value = ''; }
+            const results = document.getElementById('game-library-results'); if (results) results.innerHTML = '';
+            libFilters = { year: '', genre: '', platform: '' }; libOffset = 0; libAllGames = []; libHasMore = true;
+            renderGameLibraryFilters(); if (input) input.focus(); runGameLibrarySearch(true);
+        }
+
+        function closeGameLibraryModal() { const modal = document.getElementById('game-library-modal'); if (!modal) return; modal.classList.add('hidden'); modal.classList.remove('flex'); }
+
+        (function () {
+            const resultsEl = document.getElementById('game-library-results'); if (!resultsEl) return;
+            resultsEl.addEventListener('scroll', function () { const el = resultsEl; const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 300; if (nearBottom && !libLoading && libHasMore) loadGameLibraryMore(); });
+        })();
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const ginput = document.getElementById('game-library-search-input'); if (!ginput) return;
+            let libTimer = null; ginput.addEventListener('input', function () { clearTimeout(libTimer); libTimer = setTimeout(function () { runGameLibrarySearch(true); }, 450); });
+        });
+    </script>
+<!-- Синхронизация с сервером: разметка, стили, ID и локальное сохранение не меняются -->
+    <script>
+(function () {
+    'use strict';
+    if (window.__mashupServerSync) return;
+    window.__mashupServerSync = true;
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+
+    const API_STATE = '/api/state';
+    const API_UPLOAD = '/api/upload';
+    const POLL_MS = 4000;
+    const PUSH_DELAY = 500;
+    const REQUEST_TIMEOUT = 5000;
+    const UPLOAD_TIMEOUT = 30000;
+    const MARKER_KEY = '__mashup_sync_ts_v1';
+    const DIRTY_KEY = '__mashup_sync_dirty_v1';
+    const UPLOAD_CACHE_KEY = '__mashup_upload_cache_v1';
+    const SYNC_VERSION = 4;
+
+    const MIME_EXT = {
+        'image/png': '.png',
+        'image/jpeg': '.jpg',
+        'image/jpg': '.jpg',
+        'image/webp': '.webp',
+        'image/gif': '.gif'
+    };
+
+    let applying = false;
+    let pushTimer = null;
+    let pushInFlight = false;
+    let pushAgain = false;
+    let changeCounter = 0;
+    let protocolWarned = false;
+    let lastRemoteTs = Number(localStorage.getItem(MARKER_KEY) || 0) || 0;
+    let uploadCache = loadUploadCache();
+    let lastSnapshot = null;
+    let pendingSection = null;
+
+    function deepClone(value) {
+        if (typeof structuredClone === 'function') {
+            try { return structuredClone(value); } catch (_) {}
+        }
+        return JSON.parse(JSON.stringify(value));
+    }
+
+    function stableStringify(value) {
+        if (value === null || typeof value !== 'object') return JSON.stringify(value);
+        if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+        return '{' + Object.keys(value).sort().map(function (key) {
+            return JSON.stringify(key) + ':' + stableStringify(value[key]);
+        }).join(',') + '}';
+    }
+
+    function loadUploadCache() {
+        try {
+            const raw = localStorage.getItem(UPLOAD_CACHE_KEY);
+            const parsed = raw ? JSON.parse(raw) : {};
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (_) { return {}; }
+    }
+
+    function saveUploadCache() {
+        try { localStorage.setItem(UPLOAD_CACHE_KEY, JSON.stringify(uploadCache)); } catch (_) {}
+    }
+
+    function hashString(str) {
+        let h = 5381;
+        for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+        return (h >>> 0).toString(36);
+    }
+
+    function imageKey(dataUrl) {
+        return 'i' + dataUrl.length.toString(36) + '_' + hashString(dataUrl);
+    }
+
+    function itemFingerprint(item) {
+        if (!item || typeof item !== 'object') return stableStringify(item);
+        const copy = Object.assign({}, item);
+        if (typeof copy.image === 'string' && copy.image.startsWith('data:image/')) {
+            copy.image = uploadCache[imageKey(copy.image)] || copy.image;
+        }
+        return stableStringify(copy);
+    }
+
+    function fetchWithTimeout(url, options, timeout) {
+        const controller = new AbortController();
+        const timer = setTimeout(function () { controller.abort(); }, timeout || REQUEST_TIMEOUT);
+        const opts = Object.assign({ cache: 'no-store' }, options || {}, { signal: controller.signal });
+        const baseHeaders = { 'ngrok-skip-browser-warning': 'true' };
+        if (opts.headers instanceof Headers) {
+            try { opts.headers.append('ngrok-skip-browser-warning', 'true'); } catch (_) {}
+        } else if (opts.headers && typeof opts.headers === 'object') {
+            opts.headers = Object.assign({}, baseHeaders, opts.headers);
+        } else {
+            opts.headers = Object.assign({}, baseHeaders, opts.headers || {});
+        }
+        return fetch(url, opts).finally(function () { clearTimeout(timer); });
+    }
+
+    async function loadServer() {
+        const res = await fetchWithTimeout(API_STATE + '?v=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        return data && typeof data === 'object' ? data : {};
+    }
+
+    function isEditingNow() {
+        const el = document.activeElement;
+        if (el) {
+            const tag = el.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) return true;
+        }
+        return Boolean(document.querySelector(
+            '#item-modal:not(.hidden), #rename-modal:not(.hidden), #upload-preview-modal:not(.hidden), ' +
+            '#color-popover:not(.hidden), .sortable-ghost, .sortable-chosen, .sortable-fallback'
+        ));
+    }
+
+    async function uploadImage(dataUrl) {
+        if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return null;
+        if (/^data:image\/svg/i.test(dataUrl)) return null;
+        const key = imageKey(dataUrl);
+        if (uploadCache[key]) return uploadCache[key];
+        const match = /^data:(image\/[a-z0-9.+-]+);base64,/i.exec(dataUrl);
+        if (!match) return null;
+        const mime = match[1].toLowerCase();
+        const ext = MIME_EXT[mime] || '.png';
+        const res = await fetchWithTimeout(API_UPLOAD, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: 'image' + ext, dataBase64: dataUrl })
+        }, UPLOAD_TIMEOUT);
+        const out = await res.json().catch(function () { return null; });
+        if (!res.ok || !out || !out.ok || typeof out.url !== 'string') {
+            throw new Error((out && out.error) || ('HTTP ' + res.status));
+        }
+        uploadCache[key] = out.url;
+        saveUploadCache();
+        return out.url;
+    }
+
+    async function buildServerState(source) {
+        const clone = deepClone(source);
+        for (const list of (Array.isArray(clone.lists) ? clone.lists : [])) {
+            if (!list || !list.items) continue;
+            for (const item of Object.values(list.items)) {
+                if (!item || typeof item.image !== 'string' || !item.image.startsWith('data:image/')) continue;
+                try {
+                    const url = await uploadImage(item.image);
+                    if (url) item.image = url;
+                } catch (err) {
+                    console.warn('[sync] image upload failed:', err);
+                }
+            }
+        }
+        return clone;
+    }
+
+    function preserveLocalImages(remote, local) {
+        const merged = deepClone(remote);
+        if (!local || !Array.isArray(local.lists)) return merged;
+        const localImages = new Map();
+        for (const list of local.lists) {
+            for (const item of Object.values((list && list.items) || {})) {
+                if (item && item.id != null) localImages.set(item.id, item.image);
+            }
+        }
+        for (const list of (Array.isArray(merged.lists) ? merged.lists : [])) {
+            for (const item of Object.values((list && list.items) || {})) {
+                const localImage = localImages.get(item.id);
+                if (typeof localImage !== 'string' || !localImage.startsWith('data:image/')) continue;
+                if (typeof item.image !== 'string' || !item.image.startsWith('/uploads/')) continue;
+                const cachedUrl = uploadCache[imageKey(localImage)];
+                if (cachedUrl && cachedUrl === item.image) item.image = localImage;
+            }
+        }
+        return merged;
+    }
+
+    function setDirty(value) {
+        try { localStorage.setItem(DIRTY_KEY, value ? '1' : '0'); } catch (_) {}
+    }
+
+    function isDirty() {
+        try { return localStorage.getItem(DIRTY_KEY) === '1'; } catch (_) { return false; }
+    }
+
+    function ensureSync(state) {
+        if (!state.__sync || typeof state.__sync !== 'object' || Array.isArray(state.__sync)) state.__sync = {};
+        const sync = state.__sync;
+        sync.v = SYNC_VERSION;
+        for (const kind of ['lists', 'items', 'tiers']) {
+            if (!sync[kind] || typeof sync[kind] !== 'object' || Array.isArray(sync[kind])) sync[kind] = {};
+        }
+        return sync;
+    }
+
+    function metaEntry(sync, kind, id) {
+        let entry = sync[kind][id];
+        if (!entry || typeof entry !== 'object') entry = {};
+        if (!Number.isFinite(entry.u)) entry.u = 0;
+        if (!Number.isFinite(entry.d)) entry.d = 0;
+        sync[kind][id] = entry;
+        return entry;
+    }
+
+    function touchMeta(sync, kind, id, ts) {
+        const entry = metaEntry(sync, kind, id);
+        entry.u = Math.max(entry.u, ts);
+    }
+
+    function markDeleted(sync, kind, id, ts) {
+        const entry = metaEntry(sync, kind, id);
+        entry.d = Math.max(entry.d, ts);
+    }
+
+    function listScalar(list) {
+        const out = {};
+        for (const key of Object.keys(list || {})) {
+            if (key === 'items' || key === 'tiers' || key === '__sync') continue;
+            out[key] = list[key];
+        }
+        out.__tiersOrder = ((list && list.tiers) || []).map(function (tier) { return tier && tier.id; }).join('|');
+        return out;
+    }
+
+    function entitySnapshot(state) {
+        const snap = { lists: {} };
+        for (const list of (state && Array.isArray(state.lists) ? state.lists : [])) {
+            if (!list || !list.id) continue;
+            const tiers = {};
+            for (const tier of (list.tiers || [])) {
+                if (tier && tier.id) tiers[tier.id] = stableStringify(tier);
+            }
+            const items = {};
+            for (const [id, item] of Object.entries(list.items || {})) {
+                if (item) items[id] = stableStringify(item);
+            }
+            snap.lists[list.id] = {
+                scalar: stableStringify(listScalar(list)),
+                tiers: tiers,
+                items: items
+            };
+        }
+        return snap;
+    }
+
+    function initSyncMeta(state) {
+        const sync = ensureSync(state);
+        const baseline = Number(state.updatedAt) || 1;
+        for (const list of (state.lists || [])) {
+            if (!list || !list.id) continue;
+            const lm = metaEntry(sync, 'lists', list.id);
+            if (!lm.u && !lm.d) lm.u = baseline;
+            for (const tier of (list.tiers || [])) {
+                if (!tier || !tier.id) continue;
+                const tm = metaEntry(sync, 'tiers', tier.id);
+                if (!tm.u && !tm.d) tm.u = baseline;
+            }
+            for (const [id, item] of Object.entries(list.items || {})) {
+                if (!item) continue;
+                const im = metaEntry(sync, 'items', id);
+                if (!im.u && !im.d) im.u = baseline;
+            }
+        }
+        return sync;
+    }
+
+    function markListEntitiesNew(sync, list, ts) {
+        for (const tier of (list.tiers || [])) {
+            if (tier && tier.id) touchMeta(sync, 'tiers', tier.id, ts);
+        }
+        for (const [id, item] of Object.entries(list.items || {})) {
+            if (item) touchMeta(sync, 'items', id, ts);
+        }
+    }
+
+    function recordLocalChanges(state, previous) {
+        const sync = ensureSync(state);
+        const now = Date.now();
+        const current = entitySnapshot(state);
+        if (!previous) {
+            initSyncMeta(state);
+            return current;
+        }
+
+        for (const [listId, cur] of Object.entries(current.lists)) {
+            const prev = previous.lists[listId];
+            if (!prev) {
+                touchMeta(sync, 'lists', listId, now);
+                const list = (state.lists || []).find(function (l) { return l && l.id === listId; });
+                if (list) markListEntitiesNew(sync, list, now);
+                continue;
+            }
+            if (prev.scalar !== cur.scalar) touchMeta(sync, 'lists', listId, now);
+            for (const [tierId, json] of Object.entries(cur.tiers)) {
+                if (!prev.tiers[tierId] || prev.tiers[tierId] !== json) touchMeta(sync, 'tiers', tierId, now);
+            }
+            for (const tierId of Object.keys(prev.tiers)) {
+                if (!cur.tiers[tierId]) markDeleted(sync, 'tiers', tierId, now);
+            }
+            for (const [itemId, json] of Object.entries(cur.items)) {
+                if (!prev.items[itemId] || prev.items[itemId] !== json) touchMeta(sync, 'items', itemId, now);
+            }
+            for (const itemId of Object.keys(prev.items)) {
+                if (!cur.items[itemId]) markDeleted(sync, 'items', itemId, now);
+            }
+        }
+        for (const listId of Object.keys(previous.lists)) {
+            if (!current.lists[listId]) markDeleted(sync, 'lists', listId, now);
+        }
+        return current;
+    }
+
+    function seedLocalMeta(state, remoteData) {
+        const sync = ensureSync(state);
+        const baseline = Number(state.updatedAt) || 1;
+        const remote = remoteData && Array.isArray(remoteData.lists) ? remoteData : null;
+        const rSync = remote ? ensureSync(remote) : null;
+        const rLists = new Map();
+        const rItems = new Map();
+        const rTiers = new Map();
+        if (remote) {
+            for (const list of remote.lists) {
+                if (!list || !list.id) continue;
+                rLists.set(list.id, list);
+                for (const tier of (list.tiers || [])) {
+                    if (tier && tier.id) rTiers.set(tier.id, tier);
+                }
+                for (const [id, item] of Object.entries(list.items || {})) {
+                    if (item) rItems.set(id, item);
+                }
+            }
+        }
+        for (const list of (state.lists || [])) {
+            if (!list || !list.id) continue;
+            let lm = sync.lists[list.id];
+            if (!lm || (!lm.u && !lm.d)) {
+                const rl = rLists.get(list.id);
+                if (!rl) {
+                    metaEntry(sync, 'lists', list.id).u = 1;
+                } else if (stableStringify(listScalar(list)) !== stableStringify(listScalar(rl))) {
+                    touchMeta(sync, 'lists', list.id, baseline);
+                } else {
+                    const u = (rSync && rSync.lists[list.id] && rSync.lists[list.id].u) || 1;
+                    metaEntry(sync, 'lists', list.id).u = u;
+                }
+            }
+            for (const tier of (list.tiers || [])) {
+                if (!tier || !tier.id) continue;
+                let tm = sync.tiers[tier.id];
+                if (!tm || (!tm.u && !tm.d)) {
+                    const rt = rTiers.get(tier.id);
+                    if (!rt) {
+                        metaEntry(sync, 'tiers', tier.id).u = 1;
+                    } else if (stableStringify(tier) !== stableStringify(rt)) {
+                        touchMeta(sync, 'tiers', tier.id, baseline);
+                    } else {
+                        const u = (rSync && rSync.tiers[tier.id] && rSync.tiers[tier.id].u) || 1;
+                        metaEntry(sync, 'tiers', tier.id).u = u;
+                    }
+                }
+            }
+            for (const [id, item] of Object.entries(list.items || {})) {
+                if (!item) continue;
+                let im = sync.items[id];
+                if (!im || (!im.u && !im.d)) {
+                    const ri = rItems.get(id);
+                    if (!ri) {
+                        metaEntry(sync, 'items', id).u = 1;
+                    } else if (itemFingerprint(item) !== itemFingerprint(ri)) {
+                        touchMeta(sync, 'items', id, baseline);
+                    } else {
+                        const u = (rSync && rSync.items[id] && rSync.items[id].u) || 1;
+                        metaEntry(sync, 'items', id).u = u;
+                    }
+                }
+            }
+        }
+        return sync;
+    }
+
+    function prepareRemoteForLocal(remoteData, localState) {
+        const local = localState || {};
+        const cloned = deepClone(remoteData || {});
+        const lists = Array.isArray(cloned.lists) ? cloned.lists : [];
+        cloned.lists = lists;
+        const localActive = local.activeListId;
+        if (localActive && lists.some(function (l) { return l && l.id === localActive; })) {
+            cloned.activeListId = localActive;
+        } else if (!cloned.activeListId || !lists.some(function (l) { return l && l.id === cloned.activeListId; })) {
+            cloned.activeListId = lists[0] ? lists[0].id : null;
+        }
+        cloned.themePreference = local.themePreference || cloned.themePreference || 'auto';
+        cloned.particlesEnabled = typeof local.particlesEnabled === 'boolean'
+            ? local.particlesEnabled
+            : (typeof cloned.particlesEnabled === 'boolean' ? cloned.particlesEnabled : true);
+        cloned.updatedAt = Math.max(Number(cloned.updatedAt) || 0, Number(local.updatedAt) || 0);
+        ensureSync(cloned);
+        return preserveLocalImages(cloned, local);
+    }
+
+    async function applySection(section, notify) {
+        if (applying || !section || !section.data || !Array.isArray(section.data.lists)) return false;
+        const next = prepareRemoteForLocal(section.data, appState);
+        applying = true;
+        try {
+            appState = next;
+            lastSnapshot = entitySnapshot(next);
+            if (typeof originalSaveStateToDB === 'function') await originalSaveStateToDB(next);
+            lastRemoteTs = Math.max(lastRemoteTs, Number(section.updatedAt) || 0);
+            try { localStorage.setItem(MARKER_KEY, String(lastRemoteTs)); } catch (_) {}
+            setDirty(false);
+            applyCurrentTheme();
+            renderAll();
+            if (notify && typeof showToast === 'function') showToast('Обновлено с сервера');
+            return true;
+        } catch (err) {
+            console.warn('[sync] mashup apply failed:', err);
+            return false;
+        } finally {
+            applying = false;
+        }
+    }
+
+    function schedulePush() {
+        if (applying) return;
+        changeCounter++;
+        setDirty(true);
+        clearTimeout(pushTimer);
+        pushTimer = setTimeout(function () {
+            pushTimer = null;
+            pushNow();
+        }, PUSH_DELAY);
+    }
+
+    async function pushNow() {
+        if (applying) return;
+        if (pushInFlight) {
+            pushAgain = true;
+            return;
+        }
+        pushInFlight = true;
+        const rev = changeCounter;
+        try {
+            initSyncMeta(appState);
+            const data = await buildServerState(deepClone(appState));
+            const res = await fetchWithTimeout(API_STATE, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mashup: { data: data } })
+            }, UPLOAD_TIMEOUT);
+            const out = await res.json().catch(function () { return null; });
+            if (!res.ok || !out || !out.ok) throw new Error((out && out.error) || ('HTTP ' + res.status));
+            if (Number(out.protocol) < 4) {
+                if (!protocolWarned) {
+                    console.warn('[sync] server protocol < 4; local data kept');
+                    protocolWarned = true;
+                }
+                setDirty(true);
+                return;
+            }
+            const section = out.mashup;
+            if (!section || !section.data) throw new Error('No merged state');
+            if (rev !== changeCounter) {
+                pendingSection = section;
+                setDirty(true);
+            } else if (isEditingNow()) {
+                pendingSection = section;
+            } else {
+                pendingSection = null;
+                await applySection(section, false);
+                setDirty(false);
+            }
+        } catch (err) {
+            console.warn('[sync] mashup push failed:', err);
+            setDirty(true);
+        } finally {
+            pushInFlight = false;
+            if (pushAgain || rev !== changeCounter) {
+                pushAgain = false;
+                schedulePush();
+            }
+        }
+    }
+
+    async function pullOnce() {
+        if (applying || pushInFlight || document.hidden) return;
+        if (isDirty()) {
+            schedulePush();
+            return;
+        }
+        if (pendingSection) {
+            if (isEditingNow()) return;
+            const queued = pendingSection;
+            pendingSection = null;
+            if (await applySection(queued, true)) return;
+        }
+        if (isEditingNow()) return;
+        try {
+            const server = await loadServer();
+            if (!server || Number(server.protocol) < 4) return;
+            const section = server.mashup;
+            if (!section || !section.data || !Array.isArray(section.data.lists)) return;
+            const remoteTs = Number(section.updatedAt) || 0;
+            if (remoteTs <= lastRemoteTs) return;
+            await applySection(section, true);
+        } catch (err) {
+            console.warn('[sync] mashup pull failed:', err);
+        }
+    }
+
+    const originalLoadStateFromDB = window.loadStateFromDB;
+    const originalSaveStateToDB = window.saveStateToDB;
+
+    if (typeof originalSaveStateToDB === 'function') {
+        window.saveStateToDB = function (stateToSave) {
+            if (!applying) {
+                lastSnapshot = recordLocalChanges(stateToSave, lastSnapshot);
+                schedulePush();
+            }
+            return originalSaveStateToDB.apply(this, arguments);
+        };
+    }
+
+    if (typeof originalLoadStateFromDB === 'function') {
+        window.loadStateFromDB = async function () {
+            let local = null;
+            try {
+                local = await originalLoadStateFromDB.apply(this, arguments);
+            } catch (err) {
+                console.warn('[sync] local load failed:', err);
+            }
+
+            try {
+                const server = await loadServer();
+                if (!server || Number(server.protocol) < 4) {
+                    if (!protocolWarned) {
+                        console.warn('[sync] server protocol < 4; local data kept');
+                        protocolWarned = true;
+                    }
+                    if (local) {
+                        initSyncMeta(local);
+                        lastSnapshot = entitySnapshot(local);
+                    }
+                    return local;
+                }
+
+                const section = server.mashup;
+                const remoteData = section && section.data && Array.isArray(section.data.lists)
+                    ? section.data
+                    : null;
+
+                if (local && Array.isArray(local.lists) && local.lists.length) {
+                    seedLocalMeta(local, remoteData);
+                    lastSnapshot = entitySnapshot(local);
+                    if (section) {
+                        lastRemoteTs = Math.max(lastRemoteTs, Number(section.updatedAt) || 0);
+                        try { localStorage.setItem(MARKER_KEY, String(lastRemoteTs)); } catch (_) {}
+                    }
+                    // SAFE SYNC (Step A): never auto-push local back on load.
+                    // If local has no real items but remote does, prefer remote (pull-only).
+                    const localItemCount = local.lists.reduce(function (a, l) { return a + Object.keys((l && l.items) || {}).length; }, 0);
+                    const remoteItemCount = remoteData ? remoteData.lists.reduce(function (a, l) { return a + Object.keys((l && l.items) || {}).length; }, 0) : 0;
+                    if (remoteData && localItemCount === 0 && remoteItemCount > 0) {
+                        const next = prepareRemoteForLocal(remoteData, local);
+                        if (typeof originalSaveStateToDB === 'function') await originalSaveStateToDB(next);
+                        lastSnapshot = entitySnapshot(next);
+                        setDirty(false);
+                        return next;
+                    }
+                    return local;
+                }
+
+                if (remoteData) {
+                    const next = prepareRemoteForLocal(remoteData, null);
+                    if (typeof originalSaveStateToDB === 'function') await originalSaveStateToDB(next);
+                    lastSnapshot = entitySnapshot(next);
+                    lastRemoteTs = Math.max(lastRemoteTs, Number(section.updatedAt) || 0);
+                    try { localStorage.setItem(MARKER_KEY, String(lastRemoteTs)); } catch (_) {}
+                    setDirty(false);
+                    return next;
+                }
+            } catch (err) {
+                console.warn('[sync] initial mashup sync failed:', err);
+            }
+
+            if (local) {
+                initSyncMeta(local);
+                lastSnapshot = entitySnapshot(local);
+            }
+            return local;
+        };
+    }
+
+    function startPolling() {
+        setTimeout(function () { pullOnce(); }, 1200);
+        setInterval(function () { pullOnce(); }, POLL_MS);
+    }
+
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) pullOnce();
+    });
+    window.addEventListener('online', function () {
+        if (isDirty()) schedulePush();
+        else pullOnce();
+    });
+
+    if (document.readyState === 'complete') startPolling();
+    else window.addEventListener('load', startPolling, { once: true });
+})();
+    </script>
+
+</body></html>

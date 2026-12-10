@@ -1,0 +1,4193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b0c10">
+<title>MashApp / profile</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg:#0b0c10; --panel:#14151b; --panel2:#1a1b23; --panel3:#20222c;
+    --border:#292c38; --muted:#a1a1b2; --text:#f5f5f7; --accent:#e11d48;
+    --accent-soft:rgba(225,29,72,.16);
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; min-height:100%; }
+  body {
+    background:radial-gradient(ellipse at 50% -10%, #20202c 0%, var(--bg) 60%);
+    color:var(--text);
+    font-family:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size:14px; line-height:1.5;
+  }
+  button, input, textarea, select { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  a { color:#fb7185; }
+  [hidden] { display:none !important; }
+
+  .topbar {
+    position:sticky; top:0; z-index:40;
+    display:flex; align-items:center; gap:14px;
+    padding:10px 20px; background:rgba(20,21,27,.9);
+    border-bottom:1px solid var(--border); backdrop-filter:blur(12px);
+  }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:-.02em; text-decoration:none; color:var(--text); }
+  .brand-dot { width:10px; height:10px; border-radius:50%; background:var(--accent); box-shadow:0 0 14px var(--accent); }
+  .topbar-sep { font-size:10px; color:var(--muted); margin:0 6px; }
+  .beta-badge { font-size:9px; font-weight:800; color:#fb7185; margin-left:4px; letter-spacing:.02em; }
+  .topbar .spacer { flex:1; }
+  .home-link { font-size:12px; font-weight:700; color:var(--text); text-decoration:none; padding:8px 14px; border:1px solid var(--border); border-radius:999px; background:rgba(255,255,255,.04); }
+  .home-link:hover { background:var(--panel3); }
+
+  .stage { width:min(1340px, 100%); margin:0 auto; padding:26px 20px 60px; }
+
+  /* ---------- generic ---------- */
+  .card {
+    background:linear-gradient(145deg, rgba(255,255,255,.055), rgba(255,255,255,.018));
+    border:1px solid var(--border); border-radius:20px; padding:22px;
+    box-shadow:0 18px 55px rgba(0,0,0,.24);
+  }
+  .panel { background:var(--panel2); border:1px solid var(--border); border-radius:16px; padding:16px; }
+  .btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding:10px 16px; border:0; border-radius:10px; background:var(--accent); color:#fff;
+    font-weight:700; font-size:13px; transition:filter .15s ease, transform .15s ease;
+  }
+  .btn:hover { filter:brightness(1.08); transform:translateY(-1px); }
+  .btn:disabled { opacity:.55; cursor:not-allowed; transform:none; }
+  .btn.secondary { background:var(--panel3); border:1px solid var(--border); }
+  .btn.ghost { background:transparent; border:1px solid var(--border); font-weight:600; }
+  .btn.ghost:hover { background:var(--panel3); }
+  .btn.small { padding:7px 12px; font-size:12px; border-radius:9px; }
+  .icon-btn {
+    width:34px; height:34px; display:grid; place-items:center; padding:0;
+    border:1px solid var(--border); border-radius:10px; background:var(--panel3); color:var(--text);
+  }
+  .icon-btn:hover { border-color:#55596c; }
+  .icon-btn svg { width:16px; height:16px; }
+  .msg { min-height:18px; margin:10px 0 0; font-size:12px; color:#fb7185; }
+  .msg.ok { color:#4ade80; }
+  .field { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
+  .field > label { font-size:12px; font-weight:700; color:#d7d8e0; }
+  .field .hint { font-size:11px; color:var(--muted); }
+  .input {
+    width:100%; padding:11px 13px; border-radius:11px; border:1px solid var(--border);
+    background:#0f1016; color:var(--text); outline:none;
+  }
+  .input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  textarea.input { resize:vertical; min-height:96px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  .row > * { flex:1; min-width:0; }
+  .muted { color:var(--muted); }
+  .tiny { font-size:11px; }
+
+  /* ---------- auth ---------- */
+  .auth-wrap { min-height:calc(100vh - 120px); display:grid; place-items:center; }
+  .auth-grid { width:min(980px,100%); display:grid; grid-template-columns:1.05fr .95fr; gap:28px; align-items:center; }
+  .auth-hero .eyebrow { color:#fb7185; font-size:12px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; }
+  .auth-hero h1 { margin:14px 0 12px; font-size:clamp(34px,5vw,56px); line-height:1.02; letter-spacing:-.045em; }
+  .auth-hero p { color:var(--muted); font-size:14px; line-height:1.7; max-width:430px; }
+  .auth-points { display:flex; flex-direction:column; gap:10px; margin-top:22px; }
+  .auth-point { display:flex; gap:10px; align-items:flex-start; font-size:13px; color:#c9cad6; }
+  .auth-point .dot { width:7px; height:7px; border-radius:50%; background:var(--accent); margin-top:7px; flex:0 0 auto; box-shadow:0 0 10px var(--accent); }
+  .auth-card { padding:0; overflow:hidden; }
+  .auth-tabs { display:flex; border-bottom:1px solid var(--border); }
+  .auth-tab { flex:1; padding:15px; border:0; background:transparent; color:var(--muted); font-weight:700; font-size:13px; border-bottom:2px solid transparent; }
+  .auth-tab.active { color:var(--text); border-bottom-color:var(--accent); background:rgba(255,255,255,.025); }
+  .auth-body { padding:22px; }
+  .origin-warning { margin-bottom:16px; padding:11px 13px; border-radius:11px; border:1px solid #7f1d1d; background:rgba(127,29,29,.35); color:#fecdd3; font-size:12px; line-height:1.5; }
+  .origin-warning a { color:#fff; font-weight:700; word-break:break-all; }
+  .itogi-invite { margin-bottom:16px; padding:12px 14px; border-radius:12px; border:1px solid rgba(225,29,72,.42); background:linear-gradient(135deg, rgba(225,29,72,.18), rgba(249,115,22,.08)); color:#fecdd3; font-size:12px; line-height:1.5; }
+  .itogi-invite b { display:block; margin-bottom:3px; font-size:13px; color:#fff; }
+  .itogi-invite span { color:#fda4af; }
+  @media (max-width:860px) { .auth-grid { grid-template-columns:1fr; } .auth-hero { text-align:center; } .auth-hero p { margin:0 auto; } .auth-points { display:none; } }
+
+  /* ---------- registration ---------- */
+  .steps { display:flex; gap:8px; margin-bottom:18px; }
+  .step { flex:1; display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:#0f1016; font-size:11px; font-weight:700; color:var(--muted); }
+  .step b { width:20px; height:20px; border-radius:50%; display:grid; place-items:center; background:var(--panel3); color:var(--text); font-size:10px; }
+  .step.active { border-color:var(--accent); color:var(--text); }
+  .step.active b { background:var(--accent); }
+  .step.done b { background:#16a34a; }
+
+  .reg-color-grid { display:grid; grid-template-columns:repeat(12, 1fr); gap:7px; margin:6px 0 14px; }
+  .swatch { aspect-ratio:1; border-radius:8px; border:2px solid transparent; padding:0; transition:transform .12s ease; }
+  .swatch:hover { transform:scale(1.12); }
+  .swatch.selected { border-color:#fff; box-shadow:0 0 0 2px var(--accent), 0 0 16px rgba(0,0,0,.5); }
+  @media (max-width:560px) { .reg-color-grid { grid-template-columns:repeat(8, 1fr); } }
+
+  .color-select-row { display:flex; align-items:center; gap:12px; margin-top:8px; }
+  .color-chip { width:46px; height:46px; border-radius:12px; border:1px solid rgba(255,255,255,.22); box-shadow:inset 0 0 0 3px rgba(0,0,0,.25); }
+  .color-code { font-family:Consolas, "SFMono-Regular", monospace; font-size:13px; color:var(--muted); }
+  .reg-preview { display:flex; align-items:center; gap:14px; margin:4px 0 16px; }
+  .reg-avatar { width:64px; height:64px; border-radius:50%; display:grid; place-items:center; font-size:22px; font-weight:800; color:#fff; border:3px solid rgba(255,255,255,.16); }
+
+  /* ---------- profile layout ---------- */
+  .profile-layout { position:relative; z-index:1; display:grid; grid-template-columns:262px minmax(0,1fr) 320px; gap:18px; align-items:start; }
+  @media (max-width:1180px) { .profile-layout { grid-template-columns:238px minmax(0,1fr); } .widgets-col { grid-column:1 / -1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; } .widgets-col .widgets-head, .widgets-col .collection-tabs, .widgets-col .igdb-note { grid-column:1 / -1; } }
+  @media (max-width:820px) { .profile-layout { grid-template-columns:1fr; } .widgets-col { grid-template-columns:1fr; } }
+
+  .side { display:flex; flex-direction:column; gap:12px; }
+  .side-block { background:var(--panel2); border:1px solid var(--border); border-radius:14px; padding:14px; }
+  .admin-users { margin-top:14px; }
+  .admin-users-search { width:100%; height:34px; margin-top:8px; padding:0 10px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,.05); color:var(--text); font-family:inherit; font-size:12px; outline:none; }
+  .admin-users-search:focus { border-color:rgba(225,29,72,.6); }
+  .admin-users-list { margin-top:8px; max-height:340px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-right:2px; }
+  .admin-user-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 8px; border-radius:10px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.035); }
+  .admin-user-row.is-admin { border-color:rgba(250,204,21,.3); background:rgba(250,204,21,.06); }
+  .admin-user-main { min-width:0; }
+  .admin-user-main b { display:block; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .admin-user-main span { display:block; font-size:9.5px; color:var(--muted); }
+  .admin-user-role { flex:0 0 auto; max-width:118px; height:28px; border-radius:8px; border:1px solid var(--border); background:var(--panel); color:var(--text); font-family:inherit; font-size:10px; font-weight:700; outline:none; cursor:pointer; }
+  .admin-user-role:disabled { opacity:.45; cursor:default; }
+  .side-title { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; font-weight:800; color:#e7e7ee; margin-bottom:10px; }
+  .side-title .chev { border:0; background:transparent; color:var(--muted); font-size:15px; line-height:1; padding:2px 4px; }
+  .side-block .input { padding:9px 11px; border-radius:9px; font-size:13px; }
+  .avatar-row { display:flex; align-items:center; gap:12px; }
+  .avatar-mini { width:64px; height:64px; border-radius:50%; background:var(--accent); background-size:cover; background-position:center; border:2px solid rgba(255,255,255,.14); flex:0 0 auto; }
+  .upload-tile {
+    width:64px; height:64px; border-radius:50%; border:1px dashed #4b4f60; background:rgba(255,255,255,.03);
+    display:grid; place-items:center; color:#c9cad6; font-size:22px;
+  }
+  .upload-tile:hover { border-color:var(--accent); color:var(--text); }
+  .side-note { font-size:10px; color:var(--muted); margin-top:8px; }
+  .banner-color-row { display:flex; align-items:center; gap:10px; }
+  .banner-swatch { flex:1; height:38px; border-radius:9px; border:1px solid rgba(255,255,255,.18); }
+  .name-styles { display:flex; flex-direction:column; gap:6px; }
+  .name-style {
+    text-align:left; padding:8px 10px; border-radius:9px; border:1px solid var(--border);
+    background:#0f1016; color:var(--text); font-size:14px; line-height:1.2;
+  }
+  .name-style:hover { border-color:#4b4f60; }
+  .name-style.active { border-color:var(--accent); background:var(--accent-soft); }
+  .name-style small { display:block; font-size:9px; color:var(--muted); font-family:Inter, sans-serif; font-style:normal; font-weight:600; letter-spacing:0; text-transform:uppercase; margin-top:2px; }
+
+  .style-default { font-weight:800; }
+  .style-bold { font-weight:900; letter-spacing:.01em; }
+  .style-italic { font-style:italic; font-weight:700; }
+  .style-serif { font-family:Georgia, "Times New Roman", serif; font-weight:700; }
+  .style-mono { font-family:Consolas, "SFMono-Regular", monospace; font-weight:700; letter-spacing:.02em; }
+  .style-cursive { font-family:"Segoe Script", "Comic Sans MS", cursive; font-weight:700; }
+  .style-neon { color:#fff; text-shadow:0 0 6px var(--accent), 0 0 18px var(--accent); font-weight:800; }
+  .style-gradient { font-weight:900; background:linear-gradient(90deg, var(--accent), #60a5fa, #4ade80); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+  /* ---------- profile card ---------- */
+  .main-col { display:flex; flex-direction:column; gap:16px; min-width:0; }
+  .profile-card { position:relative; background:var(--panel2); border:1px solid var(--border); border-radius:20px; overflow:hidden; box-shadow:0 18px 55px rgba(0,0,0,.28); }
+  .profile-banner {
+    position:relative; height:180px; background:linear-gradient(120deg, var(--accent), #171821);
+    background-size:cover; background-position:center;
+  }
+  .banner-shade { position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.42)); }
+  .banner-actions { position:absolute; top:10px; right:10px; display:flex; gap:6px; z-index:2; }
+  .banner-actions .btn { background:rgba(12,13,18,.72); border:1px solid rgba(255,255,255,.18); backdrop-filter:blur(8px); font-size:11px; padding:7px 11px; }
+  .profile-head { position:relative; padding:0 22px 20px; }
+  .profile-avatar {
+    width:104px; height:104px; border-radius:50%; margin-top:-52px; position:relative;
+    background:var(--accent); background-size:cover; background-position:center;
+    border:5px solid var(--panel2); display:grid; place-items:center; font-size:34px; font-weight:900; color:#fff;
+  }
+  .status-dot { position:absolute; right:6px; bottom:8px; width:18px; height:18px; border-radius:50%; background:#22c55e; border:4px solid var(--panel2); }
+  .name-line { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  .display-name { margin:0; font-size:26px; line-height:1.15; letter-spacing:-.02em; word-break:break-word; position:relative; }
+  .display-name::after { content:''; position:absolute; inset:-3px; border-radius:8px; border:1px solid rgba(255,255,255,.6); background:rgba(255,255,255,.05); opacity:0; transition:opacity .12s ease; pointer-events:none; }
+  #profile-name:hover::after { opacity:1; }
+  .login-tag { color:var(--muted); font-size:13px; font-weight:600; }
+  .badges { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
+  .badge-chip { font-size:10px; font-weight:800; padding:3px 9px; border-radius:999px; background:rgba(255,255,255,.08); border:1px solid var(--border); color:#d7d8e0; }
+  .badge-chip.accent { background:var(--accent-soft); border-color:rgba(255,255,255,.14); color:#fff; }
+  .role-badge { background:linear-gradient(135deg, rgba(250,204,21,.24), rgba(225,29,72,.2)); border-color:rgba(250,204,21,.55); color:#fde68a; box-shadow:0 0 14px rgba(250,204,21,.18); }
+  .status-bubble { display:inline-block; max-width:100%; margin:14px 0 0; padding:7px 14px; border-radius:999px; background:var(--panel3); border:1px solid var(--border); color:#e7e7ee; font-size:12px; font-weight:700; line-height:1.5; overflow-wrap:anywhere; word-break:break-word; }
+  .status-bubble.status-edit { display:block; width:100%; box-sizing:border-box; resize:none; overflow:hidden; font:inherit; }
+  .status-wrap { position:relative; display:inline-block; margin:14px 0 0; }
+  .status-actions { position:absolute; right:-42px; top:50%; transform:translateY(-50%); display:flex; gap:6px; opacity:0; transition:opacity .2s ease; }
+  .status-wrap:hover .status-actions { opacity:1; }
+  .status-btn { width:32px; height:32px; border-radius:50%; border:1px solid var(--border); background:rgba(15,16,22,.8); color:#fff; display:grid; place-items:center; font-size:13px; cursor:pointer; }
+  .status-btn:hover { background:var(--accent); border-color:var(--accent); }
+  .status-wrap.edited .status-bubble { border-color:var(--accent); box-shadow:0 0 0 3px rgba(225,29,72,.35); }
+  .status-bubble.placeholder { color:#8a8a98; }
+  @keyframes shakeX { 0%,100% { transform:translateX(0); } 20% { transform:translateX(-2px); } 40% { transform:translateX(2px); } 60% { transform:translateX(-1px); } 80% { transform:translateX(1px); } }
+  @keyframes shakeScreen { 0%,100% { transform:translate(0,0); } 20% { transform:translate(-5px,0); } 40% { transform:translate(5px,0); } 60% { transform:translate(-3px,0); } 80% { transform:translate(3px,0); } }
+  @keyframes achToastIn { from { opacity:0; transform:translate(-50%, -10px); } to { opacity:1; transform:translate(-50%, 0); } }
+  body.nick-shake { animation: shakeScreen .4s ease; }
+  .shake-x { animation: shakeX .4s ease; }
+  .bio-actions {
+    position:fixed; left:50%; bottom:18px; transform:translate(-50%, 140%); opacity:0;
+    transition:transform .3s ease, opacity .3s ease; z-index:130; display:flex; gap:10px; align-items:center;
+    padding:12px; border:1px solid var(--border); border-radius:14px;
+    background:rgba(15,16,22,.97); box-shadow:0 18px 50px rgba(0,0,0,.55);
+  }
+  .bio-actions.show { transform:translate(-50%, 0); opacity:1; }
+  .save-confirm {
+    position:fixed; left:50%; bottom:18px; transform:translateX(-50%); opacity:0;
+    transition:opacity .3s ease, box-shadow .2s ease; z-index:200; display:flex; align-items:center; gap:12px;
+    padding:10px 16px; border:1px solid var(--border); border-radius:12px;
+    background:rgba(15,16,22,.96); box-shadow:0 18px 50px rgba(0,0,0,.55);
+    min-width:320px; max-width:90vw;
+  }
+  .save-confirm.show { opacity:1; }
+  .save-confirm.shake { animation:shakeX .4s ease; box-shadow:0 0 0 4px rgba(225,29,72,.6),0 0 20px rgba(225,29,72,.25); }
+  .save-confirm .save-msg { font-size:13px; font-weight:700; color:#f5f5f7; flex:1; min-width:0; }
+  .save-confirm .btn { font-size:12px; padding:7px 14px; }
+  .save-confirm .btn.save { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .save-confirm .btn.save:hover { filter:brightness(1.15); }
+  .nick-edit-frame { flex:0 1 auto; min-width:0; width:auto; max-width:100%; border:1px solid var(--accent); border-radius:10px; background:#0f1016; color:var(--text); padding:0 12px; font-size:26px; font-weight:800; letter-spacing:-.02em; line-height:1.15; height:calc(26px * 1.15 + 6px); outline:none; box-sizing:border-box; }
+  .profile-meta { color:var(--muted); font-size:11px; margin-top:14px; }
+
+  .panel-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; font-size:13px; font-weight:800; }
+  .soon { font-size:9px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); border:1px solid var(--border); padding:2px 8px; border-radius:999px; }
+  .ach-grid { display:grid; grid-template-columns:repeat(6, 1fr); gap:8px; }
+  @media (max-width:640px) { .ach-grid { grid-template-columns:repeat(3,1fr); } }
+  .ach { position:relative; aspect-ratio:1; border-radius:12px; border:1px dashed #3a3d4c; background:rgba(255,255,255,.02); display:grid; place-items:center; color:#4c5062; }
+  .ach svg { width:24px; height:24px; }
+  .ach-unlocked { border-color:var(--accent); background:rgba(225,29,72,.12); color:var(--text); box-shadow:0 0 12px rgba(225,29,72,.25); }
+  .ach-locked { opacity:.55; filter:grayscale(.7); }
+  .ach-unlock { grid-column:1 / -1; font-size:11px; color:var(--muted); text-align:center; margin-top:4px; }
+
+  /* ---------- public profile popup ---------- */
+  .public-profile { position:fixed; left:50%; transform:translateX(-50%); bottom:90px; z-index:200; width:min(420px,92vw); background:rgba(15,16,22,.94); border:1px solid var(--border); border-radius:16px; box-shadow:0 24px 70px rgba(0,0,0,.6); backdrop-filter:blur(12px); opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease; }
+  .public-profile.show { opacity:1; pointer-events:auto; transform:translateX(-50%) translateY(-4px); }
+  .public-profile-head { display:flex; align-items:center; gap:14px; padding:16px; border-bottom:1px solid var(--border); }
+  .public-profile-avatar { width:56px; height:56px; border-radius:50%; background:var(--accent); background-size:cover; background-position:center; border:3px solid var(--panel2); flex:0 0 auto; position:relative; }
+  .public-profile-info { flex:1; min-width:0; }
+  .public-profile-name { font-size:16px; font-weight:800; color:#fff; line-height:1.2; }
+  .public-profile-tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+  .public-profile-tag { font-size:10px; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); color:#c9cad6; }
+  .public-profile-tag.accent { background:var(--accent-soft); border-color:rgba(225,29,72,.3); color:#fff; }
+  .public-profile-games { margin-top:6px; display:flex; gap:4px; flex-wrap:wrap; }
+  .public-profile-game { width:28px; height:28px; border-radius:6px; background:var(--panel3); border:1px solid var(--border); flex:0 0 auto; }
+  .public-profile-games-more { font-size:10px; color:var(--muted); margin-left:4px; }
+  .public-profile-body { padding:14px 16px 16px; }
+  .public-profile-section { margin-bottom:14px; }
+  .public-profile-section:last-child { margin-bottom:0; }
+  .public-profile-section-title { font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+  .ach-list { display:flex; gap:8px; flex-wrap:wrap; }
+  .ach-card { width:60px; height:60px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,.02); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:22px; position:relative; overflow:hidden; }
+  .ach-card.locked { opacity:.55; filter:grayscale(.7); }
+  .ach-card.locked::after { content:'🔒'; position:absolute; inset:0; display:grid; place-items:center; font-size:16px; background:rgba(0,0,0,.35); }
+  .ach-card-title { font-size:8px; font-weight:800; text-align:center; padding:0 4px; margin-top:6px; line-height:1.1; color:#c9cad6; }
+  .ach-card.unlocked .ach-card-title { color:#fff; }
+  .ach-card.unlocked { border-color:var(--accent); background:rgba(225,29,72,.12); }
+  .ach-card.popup { width:240px; height:auto; flex-direction:row; padding:10px 12px; border-radius:12px; }
+  .ach-card.popup .ach-card-title { font-size:13px; text-align:left; margin-top:0; margin-left:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:150px; }
+  .ach-card.popup.locked { opacity:1; filter:none; }
+  .ach-card.popup.locked::after { content:none; }
+  .ach-card.popup.locked .ach-card-title { color:var(--muted); }
+  .ach-card.popup.locked .ach-card-icon { opacity:.55; filter:grayscale(.7); }
+  .ach-card-icon { font-size:24px; }
+  .ach-card.popup .ach-card-icon { font-size:28px; }
+  .ach-card.popup.locked::before { content:'🔒'; position:absolute; left:10px; top:50%; transform:translateY(-50%); font-size:16px; }
+
+  /* ---------- my collection (widget) ---------- */
+  .my-collection { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; }
+  .my-collection-tile { position:relative; border-radius:10px; overflow:hidden; background:var(--panel3); border:1px solid var(--border); aspect-ratio:2/3; cursor:pointer; }
+  .my-collection-tile .cover { width:100%; height:100%; object-fit:cover; display:block; }
+  .my-collection-tile .noimg { width:100%; height:100%; display:grid; place-items:center; font-size:9px; color:var(--muted); padding:6px; text-align:center; }
+  .my-collection-tile .caption { position:absolute; inset:auto 0 0 0; padding:5px 6px; font-size:9px; line-height:1.25; background:linear-gradient(180deg, transparent, rgba(0,0,0,.85)); }
+  .my-collection-more { grid-column:1/-1; text-align:center; font-size:10px; color:var(--muted); padding:8px 0; border-top:1px solid var(--border); }
+
+  .editor-grid { display:grid; grid-template-columns:1fr; gap:10px; }
+  .save-row { display:flex; align-items:center; gap:12px; margin-top:12px; }
+  .save-row .msg { margin:0; }
+
+  /* ---------- widgets ---------- */
+  .widgets-col { display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .profile-actions-col { display:flex; flex-direction:column; gap:10px; margin-top:6px; }
+  .profile-actions-col .btn { width:100%; }
+  .widgets-head { display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:800; }
+  .collection-tabs { display:flex; gap:5px; padding:4px; border:1px solid var(--border); border-radius:12px; background:var(--panel2); }
+  .collection-tab { flex:1; padding:8px 5px; border:0; border-radius:9px; background:transparent; color:var(--muted); font-size:10.5px; font-weight:800; line-height:1.2; }
+  .collection-tab:hover { color:var(--text); background:rgba(255,255,255,.04); }
+  .collection-tab.active { background:var(--accent); color:#fff; }
+  .widget { background:var(--panel2); border:1px solid var(--border); border-radius:16px; padding:14px; }
+  .widget-title { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:800; margin-bottom:10px; }
+  .widget-title .limit { font-size:9px; font-weight:700; color:var(--muted); border:1px solid var(--border); border-radius:999px; padding:2px 7px; }
+  .widget-title .add-game { margin-left:auto; width:28px; height:28px; display:grid; place-items:center; padding:0; border-radius:8px; border:1px solid var(--border); background:var(--panel3); color:var(--text); font-size:16px; line-height:1; }
+  .widget-title .add-game:hover { border-color:var(--accent); }
+  .widget-empty { border:1px dashed #3a3d4c; border-radius:11px; padding:14px; text-align:center; color:var(--muted); font-size:11px; }
+
+  .tierlist-item {
+    display:flex; justify-content:space-between; align-items:center;
+    gap:10px; padding:8px 10px; border:1px solid var(--border);
+    border-radius:10px; background:var(--panel2); margin-bottom:8px;
+    font-size:12px;
+  }
+  .tierlist-title { font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tierlist-meta { font-size:10px; color:var(--muted); }
+  .widget-more { margin-top:8px; }
+  .widget-toggle { width:100%; padding:7px 10px; border-radius:8px; border:1px solid var(--border); background:var(--panel3); color:var(--muted); font-size:10px; font-weight:800; }
+  #profile-avatar:hover { filter:brightness(.6); }
+  #profile-banner:hover { filter:brightness(.6); }
+  .widget-toggle:hover { color:var(--text); border-color:var(--accent); }
+
+  .fav-one { display:flex; gap:12px; align-items:center; }
+  .fav-one { position:relative; }
+  .fav-one .remove { position:absolute; top:8px; right:8px; width:22px; height:22px; border-radius:7px; border:0; background:rgba(10,11,15,.8); color:#fff; font-size:13px; line-height:1; display:grid; place-items:center; opacity:0; transition:opacity .15s ease; margin-left:auto; }
+  .fav-one:hover .remove { opacity:1; }
+  .fav-one .cover { width:58px; height:78px; border-radius:8px; object-fit:cover; flex:0 0 auto; background:var(--panel3); }
+  .fav-one .cover.square { height:58px; }
+  .fav-one .cover.noimg { display:grid; place-items:center; padding:4px; text-align:center; font-size:9px; color:var(--muted); background:var(--panel3); }
+  .fav-one .meta { min-width:0; }
+  .fav-one .title { font-size:13px; font-weight:700; word-break:break-word; }
+  .fav-one .year { font-size:10px; color:var(--muted); margin-top:4px; }
+
+  .game-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+  .game-tile { position:relative; border-radius:9px; overflow:hidden; background:#0f1016; border:1px solid var(--border); aspect-ratio:3/4; cursor:pointer; }
+  .game-tile.square { aspect-ratio:1; }
+  .game-tile img { width:100%; height:100%; object-fit:cover; display:block; }
+  .game-tile .noimg { width:100%; height:100%; display:grid; place-items:center; font-size:9px; color:var(--muted); padding:6px; text-align:center; }
+  .game-tile .remove {
+    position:absolute; top:4px; right:4px; width:22px; height:22px; border-radius:7px; border:0;
+    background:rgba(10,11,15,.8); color:#fff; font-size:13px; line-height:1; display:grid; place-items:center; opacity:0; transition:opacity .15s ease;
+  }
+  .game-tile:hover .remove { opacity:1; }
+  .game-tile .caption { position:absolute; inset:auto 0 0 0; padding:5px 6px; font-size:9px; line-height:1.25; background:linear-gradient(180deg, transparent, rgba(0,0,0,.85)); }
+  .igdb-note { font-size:10px; color:var(--muted); text-align:center; }
+  .igdb-note a { color:#fb7185; }
+
+  /* ---------- profile customization ---------- */
+  .custom-wrap { position:relative; }
+  .custom-canvas { position:absolute; inset:0; z-index:0; display:block; width:100%; height:100%; pointer-events:none; }
+  .custom-canvas-bg { z-index:0; }
+  .custom-canvas-frame { z-index:2; }
+  .custom-canvas-overlay { z-index:4; mix-blend-mode:screen; opacity:.95; }
+  .custom-canvas-hit { z-index:50; }
+  .custom-canvas-hit.is-drawing { pointer-events:auto; cursor:none; touch-action:none; }
+  .custom-stickers { position:absolute; inset:0; z-index:3; pointer-events:none; overflow:visible; }
+  .custom-sticker { position:absolute; transform-origin:center; }
+  .custom-sticker .sticker-img {
+    position:absolute; inset:0; display:block; pointer-events:none; user-select:none;
+    background-repeat:no-repeat; image-rendering:auto;
+  }
+  .custom-sticker.dragging { cursor:grabbing; }
+  .custom-sticker .sticker-del,
+  .custom-sticker .sticker-resize { display:none; position:absolute; z-index:2; border:0; color:#fff; background:rgba(10,11,15,.9); }
+  .custom-sticker .sticker-del { top:-10px; right:-10px; width:20px; height:20px; border-radius:7px; font-size:13px; line-height:1; place-items:center; }
+  .custom-sticker .sticker-resize { right:-9px; bottom:-9px; width:18px; height:18px; border-radius:50%; cursor:nwse-resize; }
+  .custom-wrap.sticker-edit .custom-sticker { pointer-events:auto; cursor:move; outline:1px dashed rgba(255,255,255,.55); }
+  .custom-wrap.sticker-edit .custom-sticker.selected { outline:2px solid var(--accent); }
+  .custom-wrap.sticker-edit .custom-sticker .sticker-del,
+  .custom-wrap.sticker-edit .custom-sticker .sticker-resize { display:grid; }
+  body.custom-drawing { user-select:none; }
+  body.custom-drawing .custom-canvas-hit.is-drawing { cursor:none; }
+
+  .sticker-edit-bar {
+    position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:120;
+    display:flex; align-items:center; gap:12px; padding:9px 12px; border:1px solid var(--border);
+    border-radius:14px; background:rgba(15,16,22,.96); box-shadow:0 18px 50px rgba(0,0,0,.55);
+    font-size:11px; color:var(--muted); max-width:calc(100vw - 24px);
+  }
+  .protect-tip { padding:3px 8px; border-radius:7px; background:rgba(251,113,133,.16); color:#fecdd3; font-size:10px; font-weight:800; white-space:nowrap; }
+
+  .draw-toolbar {
+    position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:120;
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap; max-width:calc(100vw - 24px);
+    padding:9px 11px; border:1px solid var(--border); border-radius:14px;
+    background:rgba(15,16,22,.96); box-shadow:0 18px 50px rgba(0,0,0,.55); backdrop-filter:blur(10px);
+  }
+  .draw-toolbar .tool-label { font-size:12px; font-weight:800; white-space:nowrap; }
+  .draw-toolbar input[type="color"] { width:34px; height:30px; padding:2px; border-radius:8px; border:1px solid var(--border); background:#0f1016; }
+  .draw-toolbar input[type="range"] { width:96px; accent-color:var(--accent); }
+  .tool-chip { padding:6px 9px; border-radius:8px; border:1px solid var(--border); background:var(--panel3); color:var(--muted); font-size:10px; font-weight:800; }
+  .tool-chip:hover { color:var(--text); }
+  .tool-chip.active { border-color:var(--accent); background:var(--accent-soft); color:#fff; }
+  .tool-check { display:flex; align-items:center; gap:4px; font-size:10px; color:var(--muted); white-space:nowrap; }
+  .tool-check input { accent-color:var(--accent); }
+
+  .brush-cursor {
+    position:fixed; z-index:9999; left:-9999px; top:-9999px; width:12px; height:12px; margin-left:-6px; margin-top:-6px;
+    border:2px solid rgba(255,255,255,.95); border-radius:50%; box-shadow:0 0 0 1px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.35) inset;
+    pointer-events:none;
+  }
+  .brush-cursor.eraser { border-style:dashed; }
+
+  .avatar-frame-modal .avatar-frame-stage {
+    display:flex; flex-direction:column; align-items:center; gap:14px; padding:8px 0 4px;
+  }
+  .avatar-frame-preview {
+    position:relative; width:min(320px, 86vw); height:min(320px, 86vw);
+    border-radius:18px; border:1px dashed rgba(255,255,255,.18); background:rgba(0,0,0,.25);
+  }
+  .avatar-frame-ring {
+    position:absolute; left:50%; top:50%; width:76%; height:76%; transform:translate(-50%,-50%);
+    border-radius:50%; overflow:hidden; box-shadow:0 0 0 2px var(--border), 0 8px 40px rgba(0,0,0,.45);
+    background:#0b0c10;
+  }
+  .avatar-frame-ring .af-bg { position:absolute; inset:0; border-radius:50%; background-size:cover; background-position:center; }
+  .avatar-frame-canvas {
+    position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:crosshair; border-radius:12px;
+  }
+  .avatar-frame-canvas.drawing { cursor:none; }
+  .avatar-frame-hint { font-size:11px; color:var(--muted); text-align:center; max-width:360px; line-height:1.45; }
+
+  .custom-modal-card { width:min(860px,100%); }
+  .custom-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .custom-tab { padding:8px 12px; border-radius:9px; border:1px solid var(--border); background:var(--panel2); color:var(--muted); font-size:11px; font-weight:800; }
+  .custom-tab:hover { color:var(--text); }
+  .custom-tab.active { border-color:var(--accent); background:var(--accent-soft); color:#fff; }
+  .custom-pane[hidden] { display:none; }
+  .custom-note { margin:0 0 12px; font-size:11px; line-height:1.5; color:var(--muted); }
+  .custom-row { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:12px; }
+  .custom-color, .custom-range { display:flex; align-items:center; gap:7px; font-size:11px; color:var(--muted); }
+  .custom-color input[type="color"] { width:42px; height:32px; padding:2px; border-radius:8px; border:1px solid var(--border); background:#0f1016; }
+  .custom-range input[type="range"] { width:130px; accent-color:var(--accent); }
+  .custom-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .custom-frames { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .frame-preset { display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius:9px; border:1px dashed #3a3d4c; color:var(--muted); font-size:11px; }
+  .frame-preset b { color:#fb7185; font-size:9px; text-transform:uppercase; letter-spacing:.06em; }
+  .sticker-list { display:flex; flex-direction:column; gap:7px; margin-top:14px; }
+  .sticker-list-empty { padding:12px; border:1px dashed #3a3d4c; border-radius:9px; color:var(--muted); font-size:11px; text-align:center; }
+  .sticker-list-item { display:flex; align-items:center; gap:9px; padding:7px; border:1px solid var(--border); border-radius:9px; background:#0f1016; }
+  .sticker-list-item img { width:38px; height:38px; object-fit:cover; border-radius:7px; background:var(--panel3); }
+  .sticker-list-item span { flex:1; min-width:0; font-size:10px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sticker-list-item button { border:0; background:transparent; color:#fb7185; font-size:12px; font-weight:800; }
+
+  .sticker-source { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .sticker-source .input { flex:1; min-width:190px; }
+  .crop-aspects { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+  .crop-stage { display:grid; place-items:center; min-height:260px; max-height:380px; margin-top:12px; padding:10px; border:1px solid var(--border); border-radius:12px; background:#0a0b10; overflow:hidden; }
+  .crop-frame { position:relative; overflow:hidden; max-width:100%; max-height:360px; border:2px solid rgba(255,255,255,.65); border-radius:8px; box-shadow:0 0 0 9999px rgba(0,0,0,.45); cursor:grab; touch-action:none; }
+  .crop-frame.dragging { cursor:grabbing; }
+  .crop-frame img { position:absolute; display:block; max-width:none; pointer-events:none; user-select:none; }
+  .crop-tools { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:10px; font-size:11px; color:var(--muted); }
+  .crop-tools input[type="range"] { width:150px; accent-color:var(--accent); }
+
+  /* ---------- modals ---------- */
+  .modal { position:fixed; inset:0; z-index:100; display:grid; place-items:center; padding:20px; background:rgba(4,5,8,.66); backdrop-filter:blur(5px); }
+  .modal-card { width:min(520px,100%); background:rgba(20,21,27,.85); border:1px solid var(--border); border-radius:18px; box-shadow:0 30px 90px rgba(0,0,0,.6); overflow:hidden; }
+  .modal-card:hover { background:var(--panel); }
+  .modal-card.wide { width:min(780px,100%); }
+  .modal-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; border-bottom:1px solid var(--border); }
+  .modal-head h2 { margin:0; font-size:14px; }
+  .modal-body { padding:16px; }
+  .modal-foot { display:flex; justify-content:flex-end; gap:8px; padding:12px 16px; border-top:1px solid var(--border); }
+
+  /* spectrum */
+  .spectrum { display:flex; flex-direction:column; gap:12px; }
+  .sv-wrap { position:relative; border-radius:12px; overflow:hidden; border:1px solid var(--border); touch-action:none; }
+  #sv-canvas { display:block; width:100%; height:190px; cursor:crosshair; }
+  .sv-marker { position:absolute; width:18px; height:18px; border:3px solid #fff; border-radius:50%; box-shadow:0 0 0 2px rgba(0,0,0,.55); transform:translate(-50%,-50%); pointer-events:none; }
+  .hue-wrap { position:relative; border-radius:10px; overflow:hidden; border:1px solid var(--border); touch-action:none; }
+  #hue-canvas { display:block; width:100%; height:18px; cursor:pointer; }
+  .hue-marker { position:absolute; top:50%; width:14px; height:14px; border:3px solid #fff; border-radius:50%; box-shadow:0 0 0 2px rgba(0,0,0,.5); transform:translate(-50%,-50%); pointer-events:none; }
+  .rgb-row { display:grid; grid-template-columns:repeat(3,1fr) auto; gap:8px; align-items:end; }
+  .rgb-field label { display:block; font-size:9px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-bottom:4px; }
+  .rgb-field input { width:100%; padding:8px; border-radius:8px; border:1px solid var(--border); background:#0f1016; text-align:center; font-family:Consolas, monospace; }
+  .spectrum-tools { display:flex; align-items:center; gap:10px; }
+  .spectrum-preview { width:42px; height:42px; border-radius:10px; border:1px solid rgba(255,255,255,.2); }
+  .spectrum-hex { flex:1; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:#0f1016; font-family:Consolas, monospace; font-size:13px; }
+  .eyedropper { width:42px; height:42px; display:grid; place-items:center; border-radius:10px; border:1px solid var(--border); background:var(--panel3); }
+  .eyedropper svg { width:18px; height:18px; }
+
+  /* game search */
+  .search-row { display:flex; gap:8px; }
+  .search-row .input { flex:1; }
+  .search-filters { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .filter-chip {
+    padding:6px 11px; border-radius:999px; border:1px solid var(--border);
+    background:var(--panel3); color:var(--muted); font-size:11px; font-weight:700;
+  }
+  .filter-chip:hover { color:var(--text); }
+  .filter-chip.active { border-color:var(--accent); background:var(--accent-soft); color:#fff; }
+  .search-results { margin-top:12px; max-height:54vh; overflow:auto; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+  @media (max-width:640px) { .search-results { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  .search-card { border:1px solid var(--border); border-radius:10px; overflow:hidden; background:#0f1016; display:flex; flex-direction:column; }
+  .search-card .cover { aspect-ratio:3/4; background:var(--panel3); }
+  .search-card .cover.square { aspect-ratio:1; }
+  .search-card .cover img { width:100%; height:100%; object-fit:cover; display:block; }
+  .search-card .cover .noimg { width:100%; height:100%; display:grid; place-items:center; color:var(--muted); font-size:10px; padding:8px; text-align:center; }
+  .search-card .info { padding:7px 8px; display:flex; flex-direction:column; gap:6px; }
+  .search-card .name { font-size:11px; font-weight:700; line-height:1.25; min-height:28px; }
+  .search-card .year { font-size:9px; color:var(--muted); }
+  .search-card .add { padding:5px; border-radius:7px; border:0; background:var(--accent); color:#fff; font-size:10px; font-weight:800; }
+  .search-card .add.added { background:var(--panel3); border:1px solid var(--border); color:var(--muted); }
+  .search-empty { grid-column:1 / -1; padding:22px; text-align:center; color:var(--muted); font-size:12px; }
+  .search-note { margin-top:10px; font-size:10px; color:var(--muted); text-align:right; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <span class="brand"><span class="brand-dot"></span>MashApp</span>
+  <span class="topbar-sep">/</span>
+  <span class="muted tiny" id="topbar-title">profile <span class="beta-badge">βeta</span></span>
+  <span class="spacer"></span>
+  <a class="home-link" href="index.html">На главную</a>
+</header>
+
+<main class="stage">
+
+  <!-- ================= AUTH ================= -->
+  <section id="view-auth" class="auth-wrap" hidden>
+    <div class="auth-grid">
+      <div class="auth-hero">
+        <div class="eyebrow">Аккаунт сайта</div>
+        <h1>Твой профиль<br>в Мэшапной братве</h1>
+        <p>Один аккаунт для профиля, любимых игр и списков. Выбери цвет акцента на шаге регистрации — он будет на всей странице.</p>
+        <div class="auth-points">
+          <div class="auth-point"><span class="dot"></span><span>Универсальный профиль для всего</span></div>
+          <div class="auth-point"><span class="dot"></span><span>Любимые игры, музыка и видео в виджетах</span></div>
+          <div class="auth-point"><span class="dot"></span><span>Кастомизация профиля</span></div>
+        </div>
+      </div>
+
+      <div class="card auth-card">
+        <div class="auth-body">
+          <div id="itogi-invite" class="itogi-invite" hidden>
+            <b>🎉 Регистрация на Итоги года 2026</b>
+            <span>Войди в аккаунт или создай новый — после этого мы вернём тебя к регистрации на итоги 19.12.2026.</span>
+          </div>
+          <div id="origin-warning" class="origin-warning" hidden>
+            Сайт открыт как файл. Вход и регистрация работают только через сервер:
+            <a href="http://127.0.0.1:8080/authorize.html">http://127.0.0.1:8080/authorize.html</a>
+          </div>
+          <!-- login -->
+          <div id="auth-login">
+            <div class="field"><label for="login-login">Логин</label><input class="input" id="login-login" autocomplete="username" placeholder="например, qwekilla"></div>
+            <div class="field"><label for="login-password">Пароль</label><input class="input" id="login-password" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+            <button class="btn" id="btn-login" type="button" style="width:100%">Войти</button>
+            <p class="msg" id="login-msg"></p>
+            <p class="tiny muted" style="text-align:center;margin:6px 0 0">Вход запомнится на 30 дней</p>
+            <p class="tiny muted" style="text-align:center;margin:6px 0 0">Нет аккаунта? <a href="#" id="link-to-register">Зарегистрироваться</a></p>
+          </div>
+
+          <!-- register -->
+          <div id="auth-register" hidden>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px">
+              <div style="font-size:16px;font-weight:800">Регистрация</div>
+              <a href="#" id="link-to-login" class="tiny muted">Уже есть аккаунт? Войти</a>
+            </div>
+            <div class="steps">
+              <div class="step active" id="step-pill-1"><b>1</b> Аккаунт</div>
+              <div class="step" id="step-pill-2"><b>2</b> Цвет</div>
+            </div>
+
+            <div id="reg-step-1">
+              <div class="field"><label for="reg-login">Логин</label><input class="input" id="reg-login" autocomplete="username" placeholder="3–32 символа: a-z, 0-9, _, ., -"><span class="hint">Виден всем как @логин.</span></div>
+              <div class="field"><label for="reg-password">Пароль</label><input class="input" id="reg-password" type="password" autocomplete="new-password" placeholder="минимум 6 символов"></div>
+              <div class="field"><label for="reg-password2">Повтори пароль</label><input class="input" id="reg-password2" type="password" autocomplete="new-password" placeholder="ещё раз"></div>
+              <button class="btn" id="reg-next" type="button" style="width:100%">Далее</button>
+              <p class="msg" id="reg1-msg"></p>
+            </div>
+
+            <div id="reg-step-2" hidden>
+              <div class="reg-preview">
+                <div class="reg-avatar" id="reg-avatar">?</div>
+                <div>
+                  <div style="font-size:13px;font-weight:800">Выбери свой цвет</div>
+                  <div class="tiny muted">Он заменит смайлик в профиле и станет акцентом.</div>
+                </div>
+              </div>
+              <div class="reg-color-grid" id="reg-swatches"></div>
+              <div class="color-select-row">
+                <div class="color-chip" id="reg-color-chip"></div>
+                <span class="color-code" id="reg-color-code">#e11d48</span>
+                <button class="btn ghost small" id="reg-spectrum" type="button" style="margin-left:auto">Выбрать из спектра</button>
+              </div>
+              <div class="row" style="margin-top:16px">
+                <button class="btn secondary" id="reg-back" type="button">Назад</button>
+                <button class="btn" id="reg-create" type="button">Создать аккаунт</button>
+              </div>
+              <p class="msg" id="reg2-msg"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PROFILE ================= -->
+  <section id="view-profile" hidden>
+    <div class="custom-wrap" id="custom-wrap">
+      <canvas class="custom-canvas custom-canvas-bg" id="draw-canvas"></canvas>
+      <div class="profile-layout">
+
+      <!-- sidebar -->
+      <aside class="side">
+        <div class="side-block">
+          <div class="side-title">Бейджик</div>
+          <div class="widget-empty" id="badge-preview">Бейджик появится позже</div>
+        </div>
+
+        <div class="side-block" id="admin-side-block" hidden>
+          <div class="side-title">Администрирование</div>
+          <a class="btn" href="itogi_beta.html?return=2026" style="width:100%; display:block; text-align:center; text-decoration:none;">Панель Awards 2026</a>
+          <div class="tiny muted" style="margin-top:6px;">Доступно главному администратору</div>
+          <div class="admin-users" id="admin-users" hidden>
+            <div class="side-title">Пользователи</div>
+            <input class="admin-users-search" id="admin-users-search" type="search" placeholder="Поиск по логину…" autocomplete="off">
+            <div class="admin-users-list" id="admin-users-list"></div>
+          </div>
+        </div>
+
+        <div class="side-block">
+          <div class="side-title">Стиль отображаемого имени</div>
+          <div class="name-styles" id="name-styles"></div>
+        </div>
+
+        <div class="side-block">
+          <div class="widget-title"><span id="w-tier-label">Мои Тир-листы</span><button class="add-game" data-add="tierlists" type="button" title="Добавить тир-лист" onclick="renderUserTierLists()">*</button></div>
+          <div id="widget-tierlists" class="tierlists-list"></div>
+        </div>
+
+      </aside>
+
+      <!-- main -->
+      <section class="main-col">
+        <article class="profile-card">
+          <div class="profile-banner" id="profile-banner">
+            <div class="banner-shade"></div>
+            <div class="banner-actions">
+              <button class="btn" id="banner-upload" type="button">Фото или GIF</button>
+              <button class="btn" id="banner-clear" type="button">Убрать фото</button>
+            </div>
+            <input type="file" id="banner-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+          </div>
+          <div class="profile-head">
+            <input type="file" id="avatar-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <div class="profile-avatar" id="profile-avatar">
+              <span class="status-dot"></span>
+              <div class="avatar-hover-overlay" id="avatar-hover-overlay">
+                <div class="hover-label">Отображаемый профиль</div>
+              </div>
+            </div>
+            <div class="public-profile" id="public-profile" hidden>
+              <div class="public-profile-head">
+                <div class="public-profile-avatar" id="public-avatar"></div>
+                <div class="public-profile-info">
+                  <div class="public-profile-name" id="public-name">Профиль</div>
+                  <div class="public-profile-tags" id="public-tags"></div>
+                  <div class="public-profile-games" id="public-games"></div>
+                </div>
+              </div>
+              <div class="public-profile-body">
+                <div class="public-profile-section">
+                  <div class="public-profile-section-title">Достижения</div>
+                  <div class="ach-list" id="public-ach-list"></div>
+                </div>
+              </div>
+            </div>
+            <p class="status-wrap" id="status-wrap">
+              <span class="status-bubble" id="profile-status"></span>
+              <span class="status-actions">
+                <button class="status-btn" id="status-edit" title="Изменить статус">✎</button>
+                <button class="status-btn" id="status-clear" title="Очистить статус">🗑</button>
+              </span>
+            </p>
+            <div class="name-line">
+              <h1 class="display-name" id="profile-name">Профиль</h1>
+              <span class="login-tag" id="profile-login">@login</span>
+            </div>
+            <div class="public-ach-list" id="public-ach-list-line" style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;"></div>
+            <div class="badges" id="profile-badges">
+              <span class="badge-chip accent">Участник</span>
+              <span class="badge-chip role-badge" id="profile-role" hidden></span>
+              <span class="badge-chip color-badge" id="badge-color-chip" style="display:flex; align-items:center; gap:6px; cursor:pointer;" title="Нажмите, чтобы скопировать HEX">
+                <span class="color-dot" id="badge-color-dot" style="display:inline-block; width:14px; height:14px; border-radius:50%; border:1px solid rgba(255,255,255,.3);"></span>
+                <span class="color-text" id="badge-color-text">Ваш цвет</span>
+                <span class="color-hex" id="badge-color-hex" style="font-size:9px; opacity:.7; font-family:monospace;"></span>
+              </span>
+            </div>
+            <div class="profile-meta">В числе участников с <span id="profile-created">—</span></div>
+
+            <!-- О себе — перемещено под мета-информацию -->
+            <div class="panel bio-panel" style="margin-top:14px;">
+              <div class="panel-head"><span>О себе</span></div>
+              <textarea class="input" id="edit-bio" maxlength="2000" placeholder="Расскажи о себе. Любимые жанры, игры, планы…"></textarea>
+              <div class="save-row">
+                <span class="msg" id="save-msg"></span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <div class="panel">
+          <div class="panel-head"><span>Достижения</span><span class="soon">скоро</span></div>
+          <div class="ach-grid" id="ach-grid"></div>
+          <div class="ach-unlock" id="ach-unlock-text">Разблокировано: 0 из 12</div>
+        </div>
+      </section>
+
+      <!-- widgets -->
+      <aside class="widgets-col">
+        <div class="widgets-head"><span>Ваши виджеты</span></div>
+
+        <div class="collection-tabs" id="collection-tabs">
+          <button type="button" class="collection-tab active" data-cat="games">Игры</button>
+          <button type="button" class="collection-tab" data-cat="music">Музыка</button>
+          <button type="button" class="collection-tab" data-cat="video">Фильмы и прочее</button>
+        </div>
+
+        <div class="widget">
+          <div class="widget-title"><span id="w-fav-label">Любимая игра</span><button class="add-game" data-add="favorite" type="button" title="Добавить игру">+</button></div>
+          <div id="widget-favorite"></div>
+        </div>
+
+        <div class="widget">
+          <div class="widget-title"><span id="w-favs-label">Советую пройти</span><span class="limit">до 20</span><button class="add-game" data-add="favorites" type="button" title="Добавить игру">+</button></div>
+          <div class="my-collection" id="widget-favorites"></div>
+        </div>
+
+        <div class="widget">
+          <div class="widget-title"><span id="w-wish-label">Мой вишлист</span><button class="add-game" data-add="wishlist" type="button" title="Добавить игру">+</button></div>
+          <div class="game-grid" id="widget-wishlist"></div>
+        </div>
+
+        <div class="igdb-note" id="source-note">Данные взяты с <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB</a></div>
+
+        <div class="profile-actions-col">
+          <button class="btn" id="btn-customizer" type="button">Кастомизация профиля</button>
+          <button class="btn ghost" id="btn-password" type="button">Сменить пароль</button>
+          <button class="btn ghost" id="btn-logout" type="button">Выйти из аккаунта</button>
+        </div>
+      </aside>
+
+      </div>
+      <canvas class="custom-canvas custom-canvas-frame" id="frame-canvas"></canvas>
+      <div class="custom-stickers" id="custom-stickers"></div>
+
+      <canvas class="custom-canvas custom-canvas-hit" id="draw-hit"></canvas>
+    </div>
+  </section>
+
+</main>
+
+<!-- ================= COLOR MODAL ================= -->
+<div class="modal" id="color-modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="color-modal-title">Выбор цвета</h2>
+      <button class="icon-btn" type="button" data-close="color-modal" title="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="spectrum">
+        <div class="sv-wrap">
+          <canvas id="sv-canvas" width="440" height="190"></canvas>
+          <div class="sv-marker" id="sv-marker"></div>
+        </div>
+        <div class="hue-wrap">
+          <canvas id="hue-canvas" width="440" height="18"></canvas>
+          <div class="hue-marker" id="hue-marker"></div>
+        </div>
+        <div class="rgb-row">
+          <div class="rgb-field"><label for="rgb-r">R</label><input id="rgb-r" type="number" min="0" max="255" value="225"></div>
+          <div class="rgb-field"><label for="rgb-g">G</label><input id="rgb-g" type="number" min="0" max="255" value="29"></div>
+          <div class="rgb-field"><label for="rgb-b">B</label><input id="rgb-b" type="number" min="0" max="255" value="72"></div>
+          <button class="eyedropper" id="eyedropper" type="button" title="Пипетка">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5a2.12 2.12 0 013 3L9 15l-4 1 1-4z"/><path d="M13 5l6 6"/></svg>
+          </button>
+        </div>
+        <div class="spectrum-tools">
+          <div class="spectrum-preview" id="spectrum-preview"></div>
+          <input class="spectrum-hex" id="spectrum-hex" value="#e11d48" spellcheck="false">
+        </div>
+        <div class="reg-color-grid" id="spectrum-swatches" style="margin:0"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" type="button" data-close="color-modal">Отмена</button>
+      <button class="btn" id="color-apply" type="button">Применить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PASSWORD MODAL ================= -->
+<div class="modal" id="password-modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>Смена пароля</h2>
+      <button class="icon-btn" type="button" data-close="password-modal" title="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label for="pwd-current">Текущий пароль</label><input class="input" id="pwd-current" type="password" autocomplete="current-password"></div>
+      <div class="field"><label for="pwd-new">Новый пароль</label><input class="input" id="pwd-new" type="password" autocomplete="new-password" placeholder="минимум 6 символов"></div>
+      <div class="field"><label for="pwd-new2">Повтори новый пароль</label><input class="input" id="pwd-new2" type="password" autocomplete="new-password"></div>
+      <p class="msg" id="pwd-msg"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" type="button" data-close="password-modal">Отмена</button>
+      <button class="btn" id="pwd-save" type="button">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CUSTOMIZATION MODAL ================= -->
+<div class="modal" id="custom-modal" hidden>
+  <div class="modal-card custom-modal-card">
+    <div class="modal-head">
+      <h2>Свой стиль профиля</h2>
+      <button class="icon-btn" type="button" data-close="custom-modal" title="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="custom-tabs" id="custom-tabs">
+        <button type="button" class="custom-tab active" data-ctab="draw">Свой дизайн</button>
+        <button type="button" class="custom-tab" data-ctab="stickers">Стикеры</button>
+        <button type="button" class="custom-tab" data-ctab="frame">Украшения аватара</button>
+      </div>
+
+      <div class="custom-pane" data-cpane="draw">
+        <p class="custom-note">Рисуй по фону профиля. Мазки идут под карточками, чтобы не закрывать текст и кнопки. Используй Esc, чтобы выйти из режима рисования.</p>
+        <div class="custom-row">
+          <label class="custom-color">Цвет <input type="color" id="bg-color" value="#ffffff"></label>
+          <label class="custom-range">Толщина <input type="range" id="bg-size" min="1" max="24" value="4"></label>
+        </div>
+        <div class="custom-actions">
+          <button class="btn" id="start-bg-draw" type="button">Начать рисование</button>
+          <button class="btn ghost" id="clear-bg" type="button">Очистить фон</button>
+        </div>
+      </div>
+
+      <div class="custom-pane" data-cpane="stickers" hidden>
+        <p class="custom-note">Загрузи PNG или GIF (до 5 стикеров), обрежь и размести на профиле. GIF остаётся анимированным.</p>
+        <div class="custom-actions">
+          <button class="btn" id="add-sticker" type="button">Добавить PNG/GIF</button>
+          <button class="btn ghost" id="toggle-sticker-edit" type="button">Разместить на профиле</button>
+          <button class="btn ghost" id="clear-stickers" type="button">Удалить все</button>
+        </div>
+        <div class="sticker-list" id="sticker-list"></div>
+      </div>
+
+      <div class="custom-pane" data-cpane="frame" hidden>
+        <p class="custom-note">Украшения вокруг аватарки (как в Discord): нарисуй своё украшение и сохрани его в профиле.</p>
+        <div class="custom-frames">
+          <span class="frame-preset">Наши украшения <b>Скоро</b></span>
+          <span class="frame-preset" style="opacity:.7">Создай своё украшение <b>Скоро</b></span>
+        </div>
+        <div class="custom-actions">
+          <!-- Временно отключено: собственный редактор украшений
+          <button class="btn" id="start-avatar-frame" type="button">Создай своё украшение</button>
+          -->
+          <!-- Удалено по запросу: кнопка очистки -->
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="tiny muted" id="custom-status"></span>
+      <button class="btn ghost" type="button" data-close="custom-modal">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= STICKER MODAL ================= -->
+<div class="modal" id="sticker-modal" hidden>
+  <div class="modal-card wide">
+    <div class="modal-head">
+      <h2>Новый стикер</h2>
+      <button class="icon-btn" type="button" data-close="sticker-modal" title="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="sticker-source">
+        <label class="btn ghost small" for="sticker-file">Выбрать PNG/GIF</label>
+        <input type="file" id="sticker-file" accept="image/png,image/gif,image/webp,image/jpeg" hidden>
+        <input class="input" id="sticker-url" placeholder="или ссылка на PNG/GIF" autocomplete="off">
+        <button class="btn ghost" id="sticker-url-load" type="button">Загрузить</button>
+      </div>
+      <div class="crop-aspects" id="crop-aspects">
+        <button type="button" class="filter-chip active" data-crop-aspect="1">1:1</button>
+        <button type="button" class="filter-chip" data-crop-aspect="1.3333">4:3</button>
+        <button type="button" class="filter-chip" data-crop-aspect="0.75">3:4</button>
+        <button type="button" class="filter-chip" data-crop-aspect="1.7778">16:9</button>
+      </div>
+      <div class="crop-stage" id="crop-stage" hidden>
+        <div class="crop-frame" id="crop-frame"><img id="crop-img" alt=""></div>
+      </div>
+      <div class="crop-tools" id="crop-tools" hidden>
+        <label>Масштаб <input type="range" id="crop-zoom" min="1" max="4" step="0.01" value="1"></label>
+        <span class="tiny muted">Перетаскивай картинку внутри рамки</span>
+      </div>
+      <p class="msg" id="sticker-msg"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" type="button" data-close="sticker-modal">Отмена</button>
+      <button class="btn" id="sticker-add" type="button" disabled>Добавить стикер</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= BANNER PREVIEW MODAL ================= -->
+<div class="modal" id="banner-preview-modal" hidden>
+  <div class="modal-card wide">
+    <div class="modal-head">
+      <h2>Превью баннера</h2>
+      <button class="icon-btn" type="button" data-close="banner-preview-modal" title="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div id="banner-preview-box" style="position:relative; width:100%; aspect-ratio:623/180; border-radius:12px; overflow:hidden; border:1px solid var(--border); background:#0a0b10;">
+        <img id="banner-preview-img" src="" alt="" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block;" />
+        <div id="banner-preview-dashed" hidden style="position:absolute; inset:0; border:2px dashed rgba(255,255,255,.7); border-radius:12px; pointer-events:none;"></div>
+      </div>
+      <p class="msg" id="banner-preview-msg"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" type="button" data-close="banner-preview-modal">Отмена</button>
+      <button class="btn" id="banner-preview-save" type="button">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= AVATAR PREVIEW MODAL ================= -->
+<div class="modal" id="avatar-preview-modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>Превью аватарки</h2>
+      <button class="icon-btn" type="button" data-close="avatar-preview-modal" title="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body avatar-frame-stage">
+      <div class="avatar-frame-preview" id="avatar-prev-preview">
+        <div class="avatar-frame-ring" id="avatar-prev-ring">
+          <div class="af-bg" id="avatar-prev-bg"></div>
+        </div>
+        <canvas class="avatar-frame-canvas" id="avatar-prev-canvas"></canvas>
+      </div>
+      <p class="avatar-frame-hint">Передвигай круг и меняй размер — как в Discord.</p>
+      <label class="custom-range">Масштаб <input type="range" id="avatar-prev-zoom" min="1" max="3" step="0.01" value="1"></label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" type="button" data-close="avatar-preview-modal">Отмена</button>
+      <button class="btn" id="avatar-prev-save" type="button">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= AVATAR FRAME MODAL ================= -->
+<div class="modal" id="avatar-frame-modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>Украшения аватара</h2>
+      <button class="icon-btn" type="button" data-close="avatar-frame-modal" title="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body avatar-frame-modal">
+      <div class="avatar-frame-stage">
+        <div class="avatar-frame-preview" id="avatar-frame-preview">
+          <div class="avatar-frame-ring" id="avatar-frame-ring">
+            <div class="af-bg" id="avatar-frame-bg"></div>
+          </div>
+          <canvas class="avatar-frame-canvas" id="avatar-frame-canvas"></canvas>
+        </div>
+        <p class="avatar-frame-hint">Рисуй по круглому превью аватара. Мазки можно вести за пределы круга — как в Discord украшение может заходить за края аватарки (слой <b>frame</b>). Esc — выход из рисования в модалке.</p>
+        <p class="tiny muted" style="text-align:center;margin:0">Толщина/цвет/ластик — в панели снизу (как в «Свой дизайн»). Рисование идёт сразу.</p>
+        <div class="custom-actions" style="justify-content:center">
+          <button class="btn ghost" id="avatar-frame-clear" type="button">Очистить украшение</button>
+        </div>
+      </div>
+      <p class="msg" id="avatar-frame-msg"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" type="button" id="avatar-frame-cancel">Отмена</button>
+      <button class="btn" type="button" id="avatar-frame-save">Сохранить украшение</button>
+    </div>
+  </div>
+</div>
+
+<div class="bio-actions" id="bio-actions" hidden>
+  <button class="btn small" id="bio-acts-save" type="button">Сохранить</button>
+  <button class="btn ghost small" id="bio-acts-reset" type="button">Сбросить</button>
+</div>
+
+<div class="save-confirm" id="save-confirm" hidden>
+  <div class="save-msg">Не забудьте сохранить изменения!</div>
+  <button class="btn ghost small" id="save-confirm-reset" type="button">Сброс</button>
+  <button class="btn small save" id="save-confirm-save" type="button">Сохранить</button>
+</div>
+
+<!-- ================= DRAW TOOLBAR ================= -->
+<div class="draw-toolbar" id="draw-toolbar" hidden>
+  <span class="tool-label" id="draw-mode-label">Рисование</span>
+  <input type="color" id="brush-color" value="#ffffff" title="Цвет">
+  <input type="range" id="brush-size" min="1" max="40" value="4" title="Толщина (Alt+колёсико)">
+  <span class="tool-chip" id="brush-size-readout" aria-hidden="true">4 px</span>
+  <button class="tool-chip" id="brush-eraser" type="button">Ластик</button>
+  <button class="tool-chip" id="draw-undo" type="button">Отменить (Ctrl+Z)</button>
+  <button class="tool-chip" id="draw-clear" type="button">Очистить</button>
+  <span class="protect-tip" id="draw-protect-tip" hidden>Esc — выход</span>
+  <button class="btn small" id="draw-done" type="button">Готово</button>
+</div>
+<div class="brush-cursor" id="brush-cursor" hidden aria-hidden="true"></div>
+
+<div class="sticker-edit-bar" id="sticker-edit-bar" hidden>
+  <span>Перетаскивай стикеры. Угол — размер, крестик — удалить.</span>
+  <button class="btn small" id="sticker-edit-done" type="button">Готово</button>
+</div>
+
+<!-- ================= MEDIA MODAL ================= -->
+<div class="modal" id="game-modal" hidden>
+  <div class="modal-card wide">
+    <div class="modal-head">
+      <h2 id="game-modal-title">Добавить игру</h2>
+      <button class="icon-btn" type="button" data-close="game-modal" title="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="search-row">
+        <input class="input" id="game-search" placeholder="Название игры…" autocomplete="off">
+        <button class="btn ghost" id="game-search-btn" type="button">Найти</button>
+      </div>
+      <div class="search-filters" id="music-filters" hidden>
+        <button type="button" class="filter-chip active" data-mtype="track">Треки</button>
+        <button type="button" class="filter-chip" data-mtype="album">Альбомы</button>
+        <button type="button" class="filter-chip" data-mtype="artist">Исполнители</button>
+      </div>
+      <div class="search-filters" id="video-filters" hidden>
+        <button type="button" class="filter-chip active" data-vtype="all">Все</button>
+        <button type="button" class="filter-chip" data-vtype="movie">Фильмы</button>
+        <button type="button" class="filter-chip" data-vtype="series">Сериалы</button>
+        <button type="button" class="filter-chip" data-vtype="anime">Аниме</button>
+      </div>
+      <div class="search-results" id="game-results"></div>
+      <div class="search-note" id="search-note">Данные взяты с <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB</a></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = '';
+  const $ = (id) => document.getElementById(id);
+  const AUTH_PARAMS = new URLSearchParams(location.search);
+  const AUTH_NEXT_RAW = AUTH_PARAMS.get('next') || '';
+  const AUTH_NEXT = /^[a-z0-9_.-]+\.html(?:\?[^#]*)?$/i.test(AUTH_NEXT_RAW) ? AUTH_NEXT_RAW : '';
+  const AUTH_IS_ITOGI = AUTH_NEXT.indexOf('itogi_beta.html') === 0;
+  const PRESETS = [
+    '#ef4444','#f97316','#f59e0b','#eab308','#84cc16','#22c55e','#10b981','#14b8a6','#06b6d4','#0ea5e9','#3b82f6','#6366f1',
+    '#8b5cf6','#a855f7','#d946ef','#ec4899','#f43f5e','#e11d48','#be123c','#9f1239','#fb7185','#fda4af','#fecdd3','#ffe4e6',
+    '#7f1d1d','#78350f','#365314','#064e3b','#164e63','#1e3a8a','#312e81','#4c1d95','#701a75','#831843','#111827','#1f2937'
+  ];
+  const NAME_STYLES = [
+    { key:'default', label:'Обычный' },
+    { key:'bold', label:'Жирный' },
+    { key:'italic', label:'Курсив' },
+    { key:'serif', label:'С засечками' },
+    { key:'mono', label:'Моноширинный' },
+    { key:'cursive', label:'Рукописный' },
+    { key:'neon', label:'Неон' },
+    { key:'gradient', label:'Градиент' }
+  ];
+
+  const CATEGORIES = {
+    games: {
+      label: 'Игры',
+      favorite: 'GOAT',
+      favorites: 'Советую пройти',
+      wishlist: 'Мой вишлист',
+      favEmpty: 'Та самая, что вызывает у вас только самые приятные эмоции',
+      favsEmpty: 'Ого, ну у вас и вкус... Мне нравится!',
+      wishEmpty: 'Игры, в которые хотите поиграть/купить',
+      addHint: 'Добавить игру',
+      searchHint: 'Название игры…',
+      note: 'Данные взяты с <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB</a>',
+      square: false
+    },
+    music: {
+      label: 'Музыка',
+      favorite: 'Любимый альбом',
+      favorites: 'Любимые треки',
+      wishlist: 'Советую послушать',
+      favEmpty: 'Выберите ваш самый любимый альбом',
+      favsEmpty: 'Покажите свою меломанию миру!',
+      wishEmpty: 'Музыка, которую всем советуешь послушать',
+      addHint: 'Добавить трек, альбом или исполнителя',
+      searchHint: 'Трек, альбом или исполнитель…',
+      note: 'Данные взяты с <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a>',
+      square: true
+    },
+    video: {
+      label: 'Фильмы и прочее',
+      favorite: 'Лучшее картина',
+      favorites: 'Советую посмотреть',
+      wishlist: 'Хочу посмотреть',
+      favEmpty: 'Лучшая по вашему мнению картина',
+      favsEmpty: 'Картины которые стоят своего врмени',
+      wishEmpty: 'Ваш список отложенного на потом',
+      addHint: 'Добавить фильм, сериал или аниме',
+      searchHint: 'Фильм, сериал или аниме…',
+      note: 'Фильмы и сериалы — <a href="https://www.imdb.com" target="_blank" rel="noopener">IMDb</a>, аниме — <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>',
+      square: false
+    }
+  };
+  const TYPE_LABELS = {
+    game: 'Игра', movie: 'Фильм', series: 'Сериал', anime: 'Аниме',
+    track: 'Трек', album: 'Альбом', artist: 'Исполнитель'
+  };
+
+  let me = null;
+  let regColor = '#e11d48';
+  let colorApply = null;          // callback for spectrum modal
+  let spectrum = { h:349, s:1, v:0.88 };
+  let activeCat = 'games';
+  let pickerMode = null;          // favorite | favorites | wishlist
+  let pickerCat = 'games';
+  let musicType = 'track';
+  let videoType = 'all';
+  let lastResults = [];
+  let searchTimer = null;
+  let saveTimer = null;
+  let saveSeq = 0;
+  let pendingSave = false;
+  // Оригинальные значения для предпросмотра (не применяются до нажатия "Сохранить")
+  let origDisplayName = '';
+  let origStatus = '';
+  let origBio = '';
+  let searchSeq = 0;
+  let lastSearch = '';
+
+  /* ---------- API ---------- */
+  const NETWORK_ERROR = 'Сервер недоступен. Открой сайт через http://127.0.0.1:8080/authorize.html';
+
+  async function api(method, path, body) {
+    try {
+      const res = await fetch(API + path, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined,
+        credentials: 'same-origin'
+      });
+      let data = {};
+      try { data = await res.json(); } catch (e) { data = {}; }
+      return { ok: res.ok, status: res.status, data };
+    } catch (e) {
+      return { ok: false, status: 0, network: true, data: { ok: false, error: NETWORK_ERROR } };
+    }
+  }
+
+  function show(view) {
+    ['view-auth','view-profile'].forEach(id => $(id).hidden = id !== view);
+    if (view === 'view-auth') showAuthTab('login');
+  }
+
+  /* ---------- auth views (login first, registration only by link) ---------- */
+  function showAuthTab(name) {
+    const isRegister = name === 'register';
+    $('auth-login').hidden = isRegister;
+    $('auth-register').hidden = !isRegister;
+    if (!isRegister) {
+      $('reg-step-1').hidden = false;
+      $('reg-step-2').hidden = true;
+      $('step-pill-1').classList.remove('done');
+      $('step-pill-2').classList.remove('active');
+    }
+  }
+  $('link-to-register').addEventListener('click', (e) => { e.preventDefault(); showAuthTab('register'); });
+  $('link-to-login').addEventListener('click', (e) => { e.preventDefault(); showAuthTab('login'); });
+
+  /* ---------- login ---------- */
+  $('btn-login').addEventListener('click', async () => {
+    const msg = $('login-msg');
+    msg.textContent = ''; msg.classList.remove('ok');
+    const login = $('login-login').value.trim();
+    const password = $('login-password').value;
+    if (!login || !password) { msg.textContent = 'Введи логин и пароль'; return; }
+    $('btn-login').disabled = true;
+    const { ok, data } = await api('POST', '/api/auth/login', { login, password });
+    $('btn-login').disabled = false;
+    if (ok && data.ok) { enterProfile(data.user); }
+    else { msg.textContent = data.error || 'Не удалось войти'; }
+  });
+
+  /* ---------- registration ---------- */
+  function setRegColor(hex) {
+    regColor = hex;
+    document.documentElement.style.setProperty('--accent', hex);
+    localStorage.setItem('mashapp_accent', hex);
+    $('reg-color-chip').style.background = hex;
+    $('reg-color-code').textContent = hex;
+    const av = $('reg-avatar');
+    av.style.background = hex;
+    av.textContent = ($('reg-login').value.trim()[0] || '?').toUpperCase();
+    document.querySelectorAll('#reg-swatches .swatch').forEach(sw => sw.classList.toggle('selected', sw.dataset.color === hex));
+  }
+
+  function buildSwatches(containerId, selected, onPick) {
+    const box = $(containerId);
+    box.innerHTML = '';
+    PRESETS.forEach(color => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch' + (color === selected ? ' selected' : '');
+      b.style.background = color;
+      b.dataset.color = color;
+      b.title = color;
+      b.addEventListener('click', () => onPick(color));
+      box.appendChild(b);
+    });
+  }
+  buildSwatches('reg-swatches', regColor, setRegColor);
+  setRegColor(regColor);
+
+  $('reg-next').addEventListener('click', () => {
+    const msg = $('reg1-msg'); msg.textContent = '';
+    const login = $('reg-login').value.trim().toLowerCase();
+    const p1 = $('reg-password').value;
+    const p2 = $('reg-password2').value;
+    if (!/^[a-z0-9_.-]{3,32}$/.test(login)) { msg.textContent = 'Логин: 3–32 символа (a-z, 0-9, _, ., -)'; return; }
+    if (p1.length < 6) { msg.textContent = 'Пароль минимум 6 символов'; return; }
+    if (p1 !== p2) { msg.textContent = 'Пароли не совпадают'; return; }
+    $('reg-step-1').hidden = true;
+    $('reg-step-2').hidden = false;
+    $('step-pill-1').classList.add('done');
+    $('step-pill-2').classList.add('active');
+  });
+
+  $('reg-back').addEventListener('click', () => {
+    $('reg-step-1').hidden = false;
+    $('reg-step-2').hidden = true;
+    $('step-pill-1').classList.remove('done');
+    $('step-pill-2').classList.remove('active');
+  });
+
+  $('reg-spectrum').addEventListener('click', () => openColorModal('Цвет профиля', regColor, (hex) => setRegColor(hex)));
+
+  $('reg-create').addEventListener('click', async () => {
+    const msg = $('reg2-msg'); msg.textContent = ''; msg.classList.remove('ok');
+    $('reg-create').disabled = true;
+    const payload = {
+      login: $('reg-login').value.trim().toLowerCase(),
+      password: $('reg-password').value,
+      password2: $('reg-password2').value,
+      preferredColor: regColor
+    };
+    const { ok, data } = await api('POST', '/api/auth/register', payload);
+    $('reg-create').disabled = false;
+    if (ok && data.ok) { enterProfile(data.user); }
+    else { msg.textContent = data.error || 'Ошибка регистрации'; }
+  });
+
+  /* ---------- profile ---------- */
+  function emptyWidgets() {
+    const out = {};
+    Object.keys(CATEGORIES).forEach(cat => {
+      out[cat] = { favorite: null, favorites: [], wishlist: [] };
+    });
+    return out;
+  }
+
+  function normalizeWidgets(user) {
+    const raw = user && user.widgets && typeof user.widgets === 'object' ? user.widgets : null;
+    const out = emptyWidgets();
+    if (raw) {
+      Object.keys(CATEGORIES).forEach(cat => {
+        const src = raw[cat] || {};
+        out[cat].favorite = src.favorite || null;
+        out[cat].favorites = Array.isArray(src.favorites) ? src.favorites.slice(0, 20) : [];
+        out[cat].wishlist = Array.isArray(src.wishlist) ? src.wishlist.slice(0, 100) : [];
+      });
+    } else {
+      out.games.favorite = user.favoriteGame || null;
+      out.games.favorites = Array.isArray(user.favoriteGames) ? user.favoriteGames.slice(0, 20) : [];
+      out.games.wishlist = Array.isArray(user.wishlist) ? user.wishlist.slice(0, 100) : [];
+    }
+    return out;
+  }
+
+  function enterProfile(user) {
+    me = Object.assign({
+      displayName:'', login:'', avatar:'', banner:'', bannerColor:'#e11d48', preferredColor:'#e11d48',
+      bio:'', status:'', nameStyle:'default', widgets: emptyWidgets(), customization: emptyCustomization(), createdAt:null,
+      achievements: [], achievementProgress: {}, role: 'Участник', isAdmin: false, tierLists: 0, wheelSpins: 0, participatedYear2026: false
+    }, user || {});
+    if (!Array.isArray(me.achievements)) me.achievements = [];
+    if (!me.achievementProgress || typeof me.achievementProgress !== 'object') me.achievementProgress = {};
+    me.widgets = normalizeWidgets(me);
+    me.customization = normalizeCustomization(me.customization);
+    activeCat = 'games';
+    document.documentElement.style.setProperty('--accent', me.bannerColor || me.preferredColor || '#e11d48');
+    localStorage.setItem('mashapp_accent', me.bannerColor || me.preferredColor || '#e11d48');
+    if (!me.displayName) me.displayName = me.login || '';
+    $('edit-bio').value = me.bio || '';
+    renderNameStyles();
+    syncCategoryTabs();
+    renderProfile();
+    show('view-profile');
+    renderCustomization();
+    $('topbar-title').innerHTML = 'profile <span class="beta-badge">βeta</span>';
+    if (AUTH_NEXT) {
+      setTimeout(() => { location.href = AUTH_NEXT; }, 650);
+    }
+  }
+
+  function styleClass(key) { return 'style-' + (NAME_STYLES.some(s => s.key === key) ? key : 'default'); }
+
+  let adminUsersCache = [];
+
+  async function loadAdminUsers() {
+    const list = $('admin-users-list');
+    if (!list) return;
+    try {
+      const res = await fetch('/api/admin/users', { credentials: 'same-origin', cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        list.innerHTML = '<div class="tiny muted">Не удалось загрузить пользователей</div>';
+        return;
+      }
+      adminUsersCache = data.users || [];
+      renderAdminUsers();
+    } catch (_) {
+      list.innerHTML = '<div class="tiny muted">Сеть недоступна</div>';
+    }
+  }
+
+  function renderAdminUsers() {
+    const list = $('admin-users-list');
+    if (!list) return;
+    const query = ($('admin-users-search')?.value || '').trim().toLowerCase();
+    const isChief = String(me.role || '').toLowerCase().includes('главный');
+    const rows = adminUsersCache.filter((u) =>
+      !query ||
+      String(u.login || '').toLowerCase().includes(query) ||
+      String(u.displayName || '').toLowerCase().includes(query)
+    );
+    list.innerHTML = rows.length ? rows.map((u) => {
+      const isSelf = String(u.login || '') === String(me.login || '');
+      const role = u.role || 'Участник';
+      const roles = ['Участник', 'Администратор'].concat(isChief ? ['Главный Администратор'] : []);
+      const options = roles.map((r) =>
+        '<option value="' + escapeHtml(r) + '"' + (r === role ? ' selected' : '') + '>' + escapeHtml(r) + '</option>'
+      ).join('');
+      return '<div class="admin-user-row' + (u.isAdmin ? ' is-admin' : '') + '">' +
+        '<div class="admin-user-main"><b>' + escapeHtml(u.displayName || u.login) + '</b><span>@' + escapeHtml(u.login) + (isSelf ? ' · это ты' : '') + '</span></div>' +
+        '<select class="admin-user-role" data-login="' + escapeHtml(u.login) + '" data-prev="' + escapeHtml(role) + '"' + (isSelf ? ' disabled' : '') + '>' + options + '</select>' +
+        '</div>';
+    }).join("") : '<div class="tiny muted">Никого не найдено</div>';
+    list.querySelectorAll('.admin-user-role').forEach((sel) => {
+      sel.addEventListener('change', () => setAdminRole(sel));
+    });
+  }
+
+  async function setAdminRole(sel) {
+    const login = sel.dataset.login;
+    const role = sel.value;
+    sel.disabled = true;
+    try {
+      const res = await fetch('/api/admin/role', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ login: login, role: role })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        alert(data.error || 'Не удалось изменить роль');
+        sel.value = sel.dataset.prev || 'Участник';
+      } else {
+        sel.dataset.prev = role;
+        const target = adminUsersCache.find((x) => x.login === login);
+        if (target) {
+          target.role = role;
+          target.isAdmin = Boolean(data.isAdmin);
+        }
+        renderAdminUsers();
+      }
+    } catch (_) {
+      alert('Сеть недоступна');
+    }
+    sel.disabled = false;
+  }
+
+  function renderProfile() {
+    if (!me) return;
+    const color = me.bannerColor || me.preferredColor || '#e11d48';
+    document.documentElement.style.setProperty('--accent', color);
+
+    const banner = $('profile-banner');
+    banner.style.backgroundColor = color;
+    if (me.banner) {
+      banner.style.backgroundImage = 'url("' + me.banner.replace(/"/g, '%22') + '")';
+    } else {
+      banner.style.backgroundImage = 'linear-gradient(120deg, ' + color + ', #171821)';
+    }
+
+    const avatar = $('profile-avatar');
+    const publicAvatar = $('public-avatar');
+    avatar.style.backgroundColor = color;
+    if (me.avatar) {
+      avatar.style.backgroundImage = 'url("' + me.avatar.replace(/"/g, '%22') + '")';
+      publicAvatar.style.backgroundImage = 'url("' + me.avatar.replace(/"/g, '%22') + '")';
+      avatar.textContent = '';
+      avatar.appendChild(makeStatusDot());
+    } else {
+      avatar.style.backgroundImage = '';
+      publicAvatar.style.backgroundImage = '';
+      avatar.textContent = (me.displayName || me.login || '?').trim().charAt(0).toUpperCase();
+      publicAvatar.textContent = (me.displayName || me.login || '?').trim().charAt(0).toUpperCase();
+      avatar.appendChild(makeStatusDot());
+    }
+
+    const sideAvatar = $('side-avatar');
+    if (sideAvatar) {
+      sideAvatar.style.backgroundColor = color;
+      sideAvatar.style.backgroundImage = me.avatar ? 'url("' + me.avatar.replace(/"/g, '%22') + '")' : '';
+    }
+
+    const bw = $('banner-swatch');
+    if (bw) bw.style.background = color;
+    const colorDot = $('badge-color-dot');
+    const colorText = $('badge-color-text');
+    const colorHex = $('badge-color-hex');
+    if (colorDot) colorDot.style.backgroundColor = color;
+    if (colorText) colorText.textContent = 'Ваш цвет';
+    if (colorHex) colorHex.textContent = color;
+    $('badge-color-chip').onclick = (e) => {
+      e.stopPropagation();
+      try {
+        navigator.clipboard.writeText(color);
+      } catch (err) {
+        // fallback для старых браузеров
+        const ta = document.createElement('textarea');
+        ta.value = color;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'absolute';
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      const msg = $('save-msg');
+      if (msg) {
+        msg.textContent = 'Скопирован HEX номер цвета';
+        msg.classList.add('ok');
+        msg.hidden = false;
+        clearTimeout(window._colorCopyTimer);
+        window._colorCopyTimer = setTimeout(() => { msg.textContent = ''; msg.classList.remove('ok'); msg.hidden = true; }, 2000);
+      }
+    };
+
+    const name = $('profile-name');
+    const publicName = $('public-name');
+    name.textContent = me.displayName || me.login || 'Профиль';
+    publicName.textContent = me.displayName || me.login || 'Профиль';
+    name.className = 'display-name ' + styleClass(me.nameStyle);
+    $('profile-login').textContent = '@' + (me.login || '');
+
+    const roleEl = $('profile-role');
+    if (roleEl) {
+      const isAdmin = me.isAdmin === true || ['главный администратор', 'admin', 'administrator'].includes(String(me.role || '').toLowerCase());
+      if (isAdmin && me.role) {
+        roleEl.hidden = false;
+        roleEl.textContent = '👑 ' + me.role;
+      } else {
+        roleEl.hidden = true;
+      }
+    }
+    const adminBlock = $('admin-side-block');
+    const isAdminUser = me.isAdmin === true || ['главный администратор', 'администратор', 'admin', 'administrator'].includes(String(me.role || '').toLowerCase());
+    const isChief = String(me.role || '').toLowerCase().includes('главный');
+    if (adminBlock) adminBlock.hidden = !isAdminUser;
+    const adminUsersBlock = $('admin-users');
+    if (adminUsersBlock) adminUsersBlock.hidden = !(isAdminUser && isChief);
+    if (isAdminUser && isChief) {
+      const adminSearch = $('admin-users-search');
+      if (adminSearch && !adminSearch.dataset.bound) {
+        adminSearch.dataset.bound = '1';
+        adminSearch.addEventListener('input', renderAdminUsers);
+      }
+      loadAdminUsers();
+    }
+
+    // Статус в виде пузыря (как на скрине 1)
+    const statusWrap = $('status-wrap');
+    const statusBubble = $('profile-status');
+    if (me.status && me.status.trim()) {
+      statusBubble.textContent = me.status;
+      statusBubble.classList.remove('placeholder');
+      statusWrap.classList.add('edited');
+    } else {
+      statusBubble.textContent = 'О чём думаете?';
+      statusBubble.classList.add('placeholder');
+      statusWrap.classList.remove('edited');
+    }
+
+    $('profile-created').textContent = formatDate(me.createdAt);
+
+    // Достижения под ником (открытые, не более 6)
+    renderPublicAchLine();
+
+    renderWidgets();
+    renderAchievements();
+    checkAchievements();
+    renderUserTierLists();
+  }
+
+  function makeStatusDot() {
+    const dot = document.createElement('span');
+    dot.className = 'status-dot';
+    return dot;
+  }
+
+  /* ---------- профиль как видят другие (попап при наведении на аватар) ---------- */
+  function renderPublicAchLine() {
+    const grid = $('public-ach-list-line');
+    if (!grid || !me) return;
+    grid.innerHTML = '';
+    const unlocked = me.achievements || [];
+    const shown = ACHIEVEMENTS.filter(a => unlocked.includes(a.id)).slice(0, 6);
+    shown.forEach(ach => {
+      const card = document.createElement('div');
+      card.className = 'ach-card unlocked';
+      card.title = ach.title;
+      card.innerHTML = '<div class="ach-card-icon">' + escapeHtml(ach.icon) + '</div>' +
+        '<div class="ach-card-title">' + escapeHtml(ach.title) + '</div>';
+      grid.appendChild(card);
+    });
+  }
+
+  function openPublicProfile() {
+    if (!me) return;
+    const popup = $('public-profile');
+    if (!popup) return;
+    const tags = $('public-tags');
+    const games = $('public-games');
+    const achList = $('public-ach-list');
+    const unlocked = me.achievements || [];
+    const shown = ACHIEVEMENTS.filter(a => unlocked.includes(a.id)).slice(0, 6);
+
+    // 태ги (имя стиля + бейдж)
+    tags.innerHTML = '';
+    const tag1 = document.createElement('span');
+    tag1.className = 'public-profile-tag';
+    tag1.textContent = me.nameStyle || 'default';
+    tags.appendChild(tag1);
+    if (me.badge) {
+      const tag2 = document.createElement('span');
+      tag2.className = 'public-profile-tag accent';
+      tag2.textContent = me.badge;
+      tags.appendChild(tag2);
+    }
+
+    // игры из коллекции (макс 4, остальное +N)
+    games.innerHTML = '';
+    const g = (me.widgets && me.widgets.games) || {};
+    const favItems = g.favorites || [];
+    const showFav = favItems.slice(0, 4);
+    showFav.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'public-profile-game';
+      div.style.backgroundImage = 'url("' + coverUrl(item) + '")';
+      div.style.backgroundSize = 'cover';
+      div.style.backgroundPosition = 'center';
+      div.title = item.name;
+      games.appendChild(div);
+    });
+    const rest = favItems.length - 4;
+    if (rest > 0) {
+      const more = document.createElement('div');
+      more.className = 'public-profile-games-more';
+      more.textContent = '+' + rest;
+      games.appendChild(more);
+    }
+
+    // достижения в попапе
+    achList.innerHTML = '';
+    shown.forEach(ach => {
+      const card = document.createElement('div');
+      card.className = 'ach-card popup unlocked';
+      card.innerHTML = '<div class="ach-card-icon">' + escapeHtml(ach.icon) + '</div>' +
+        '<div class="ach-card-title">' + escapeHtml(ach.title) + '</div>';
+      achList.appendChild(card);
+    });
+
+    popup.classList.add('show');
+  }
+
+  function closePublicProfile() {
+    const popup = $('public-profile');
+    if (popup) popup.classList.remove('show');
+  }
+
+  function formatDate(ts) {
+    const n = Number(ts);
+    if (!n) return '—';
+    try { return new Intl.DateTimeFormat('ru-RU', { day:'numeric', month:'short', year:'numeric' }).format(new Date(n)); }
+    catch (e) { return '—'; }
+  }
+
+  function renderNameStyles() {
+    const box = $('name-styles');
+    box.innerHTML = '';
+    NAME_STYLES.forEach(s => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'name-style' + (me.nameStyle === s.key ? ' active' : '');
+      b.innerHTML = '<span class="' + styleClass(s.key) + '">' + escapeHtml(me.displayName || me.login || 'qwekilla') + '</span><small>' + s.label + '</small>';
+      b.addEventListener('click', () => {
+        me.nameStyle = s.key;
+        renderNameStyles();
+        renderProfile();
+        saveNow();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  /* ---------- widgets ---------- */
+  const WIDGET_PREVIEW_COUNT = 20;
+  const widgetShowState = {};
+  function widgetShowKey(cat, kind) { return (widgetShowState[cat] = widgetShowState[cat] || {})[kind] = widgetShowState[cat][kind] || false; }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function coverUrl(item) {
+    const c = String(item.cover || '');
+    if (!c) return '';
+    return c.replace(/"/g, '%22');
+  }
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!img || img.tagName !== 'IMG') return;
+    if (!img.closest('#game-results, #widget-favorite, #widget-favorites, #widget-wishlist')) return;
+    const name = img.getAttribute('alt') || '';
+    const ph = document.createElement('div');
+    ph.className = img.parentElement && img.parentElement.classList.contains('cover')
+      ? 'noimg'
+      : (img.className ? img.className + ' noimg' : 'noimg');
+    ph.textContent = name;
+    img.replaceWith(ph);
+  }, true);
+  function itemYear(item) {
+    const d = String(item.year || item.releaseDate || '');
+    const m = d.match(/(19|20)\d{2}/);
+    return m ? m[0] : '';
+  }
+  function itemSubtitle(item) {
+    const subtitle = String(item.subtitle || '').trim();
+    if (subtitle) return subtitle;
+    const year = itemYear(item);
+    const type = TYPE_LABELS[item.type] || '';
+    return [year, type].filter(Boolean).join(' · ');
+  }
+  function syncCategoryTabs() {
+    document.querySelectorAll('#collection-tabs [data-cat]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.cat === activeCat);
+    });
+  }
+  function setActiveCat(cat) {
+    if (!CATEGORIES[cat]) return;
+    activeCat = cat;
+    syncCategoryTabs();
+    widgetShowState[cat] = { favs: false, wishlist: false };
+    renderWidgets();
+  }
+
+  function tileHtml(item, kind, index) {
+    const cover = coverUrl(item);
+    const name = escapeHtml(item.name || '');
+    const square = !!(CATEGORIES[activeCat] && CATEGORIES[activeCat].square);
+    return '<div class="game-tile' + (square ? ' square' : '') + '" title="' + name + '">' +
+      (cover ? '<img src="' + cover + '" alt="' + name + '" loading="lazy">' : '<div class="noimg">' + name + '</div>') +
+      '<div class="caption">' + name + '</div>' +
+      '<button class="remove" type="button" data-remove="' + kind + '" data-index="' + index + '" title="Убрать">×</button>' +
+      '</div>';
+  }
+
+  function renderWidgets() {
+    if (!me) return;
+    const cat = CATEGORIES[activeCat] || CATEGORIES.games;
+    const collection = me.widgets[activeCat] || { favorite: null, favorites: [], wishlist: [] };
+    const square = !!cat.square;
+
+    $('w-fav-label').textContent = cat.favorite;
+    $('w-favs-label').textContent = cat.favorites;
+    $('w-wish-label').textContent = cat.wishlist;
+    document.querySelectorAll('[data-add]').forEach(btn => { btn.title = cat.addHint; });
+    $('source-note').innerHTML = cat.note;
+
+    const fav = $('widget-favorite');
+    if (collection.favorite && collection.favorite.name) {
+      const item = collection.favorite;
+      const cover = coverUrl(item);
+      const subtitle = itemSubtitle(item) || cat.favorite;
+      fav.innerHTML = '<div class="fav-one">' +
+        (cover
+          ? '<img class="cover' + (square ? ' square' : '') + '" src="' + cover + '" alt="' + escapeHtml(item.name) + '">'
+          : '<div class="cover game-tile' + (square ? ' square' : '') + '"></div>') +
+        '<div class="meta"><div class="title">' + escapeHtml(item.name) + '</div><div class="year">' + escapeHtml(subtitle) + '</div></div>' +
+        '<button class="remove fav-remove" type="button" data-remove="favorite" title="Убрать">×</button>' +
+        '</div>';
+    } else {
+      fav.innerHTML = '<div class="widget-empty">' + escapeHtml(cat.favEmpty) + '</div>';
+    }
+
+    const favs = $('widget-favorites');
+    const favItems = collection.favorites || [];
+    const favShown = widgetShowState[activeCat] ? !!widgetShowState[activeCat].favs : false;
+    const favSlice = favShown ? favItems : favItems.slice(0, WIDGET_PREVIEW_COUNT);
+    favs.innerHTML = favItems.length
+      ? favSlice.map((item, i) => tileHtml(item, 'favorites', i)).join('')
+      : '<div class="widget-empty" style="grid-column:1/-1">' + escapeHtml(cat.favsEmpty) + '</div>';
+    const favMore = document.createElement('div');
+    favMore.className = 'widget-more';
+    if (favItems.length > WIDGET_PREVIEW_COUNT && !favShown) {
+      const rest = favItems.length - WIDGET_PREVIEW_COUNT;
+      const more = document.createElement('div');
+      more.className = 'my-collection-more';
+      more.textContent = '+' + rest + ' добавленных вложений в виджете';
+      favMore.appendChild(more);
+    }
+    if (favItems.length > WIDGET_PREVIEW_COUNT && favShown) {
+      const favBtn = document.createElement('button');
+      favBtn.type = 'button';
+      favBtn.className = 'widget-toggle';
+      favBtn.textContent = 'Скрыть';
+      favBtn.addEventListener('click', () => {
+        widgetShowState[activeCat] = widgetShowState[activeCat] || {};
+        widgetShowState[activeCat].favs = false;
+        renderWidgets();
+      });
+      favMore.appendChild(favBtn);
+    }
+    if (favMore.childElementCount) {
+      const prevFav = favs.nextElementSibling;
+      if (prevFav && prevFav.classList && prevFav.classList.contains('widget-more')) prevFav.remove();
+      favs.after(favMore);
+    }
+
+    const wish = $('widget-wishlist');
+    const wishItems = collection.wishlist || [];
+    const wishShown = widgetShowState[activeCat] ? !!widgetShowState[activeCat].wishlist : false;
+    const wishSlice = wishShown ? wishItems : wishItems.slice(0, WIDGET_PREVIEW_COUNT);
+    wish.innerHTML = wishItems.length
+      ? wishSlice.map((item, i) => tileHtml(item, 'wishlist', i)).join('')
+      : '<div class="widget-empty" style="grid-column:1/-1">' + escapeHtml(cat.wishEmpty) + '</div>';
+    const wishMore = document.createElement('div');
+    wishMore.className = 'widget-more';
+    if (wishItems.length > WIDGET_PREVIEW_COUNT) {
+      const wishBtn = document.createElement('button');
+      wishBtn.type = 'button';
+      wishBtn.className = 'widget-toggle';
+      wishBtn.textContent = wishShown ? 'Скрыть' : 'Показать больше';
+      wishBtn.addEventListener('click', () => {
+        widgetShowState[activeCat] = widgetShowState[activeCat] || {};
+        widgetShowState[activeCat].wishlist = !wishShown;
+        renderWidgets();
+      });
+      wishMore.appendChild(wishBtn);
+    }
+    if (wishMore.childElementCount) {
+      const prevWish = wish.nextElementSibling;
+      if (prevWish && prevWish.classList && prevWish.classList.contains('widget-more')) prevWish.remove();
+      wish.after(wishMore);
+    }
+  }
+
+  async function renderUserTierLists() {
+    if (!me) return;
+    const container = $('widget-tierlists');
+    if (!container) return;
+    try {
+      const res = await fetch('/api/mashup/user-lists', { credentials: 'same-origin' });
+      if (!res.ok) {
+        container.innerHTML = '<div class="widget-empty">Не удалось загрузить тир-листы</div>';
+        return;
+      }
+      const data = await res.json();
+      const lists = data.lists || [];
+      if (!lists.length) {
+        container.innerHTML = '<div class="widget-empty">У вас пока нет тир-листов</div>';
+        return;
+      }
+      const listsHtml = lists.map(l => {
+        const date = l.updatedAt ? new Date(l.updatedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) : '';
+        return '<div class="tierlist-item">' +
+          '<div class="tierlist-title">' + escapeHtml(l.title || 'Тир-лист') + '</div>' +
+          '<div class="tierlist-meta">' + escapeHtml(date) + '</div>' +
+          '</div>';
+      }).join('');
+      container.innerHTML = listsHtml;
+    } catch (e) {
+      container.innerHTML = '<div class="widget-empty">Ошибка загрузки тир-листов</div>';
+    }
+  }
+
+  document.querySelectorAll('#collection-tabs [data-cat]').forEach(btn => {
+    btn.addEventListener('click', () => setActiveCat(btn.dataset.cat));
+  });
+
+  document.addEventListener('click', (e) => {
+    const rm = e.target.closest('[data-remove]');
+    if (!rm || !me) return;
+    const kind = rm.dataset.remove;
+    const collection = me.widgets[activeCat];
+    if (!collection) return;
+    if (kind === 'favorite') collection.favorite = null;
+    else if (kind === 'favorites') collection.favorites.splice(Number(rm.dataset.index), 1);
+    else if (kind === 'wishlist') collection.wishlist.splice(Number(rm.dataset.index), 1);
+    renderWidgets();
+    saveNow();
+  });
+
+  document.addEventListener('click', (e) => {
+    const add = e.target.closest('[data-add]');
+    if (!add) return;
+    openPicker(add.dataset.add);
+  });
+
+  function currentDisplayName() {
+    const inp = $('nick-edit-frame');
+    if (inp) return (inp.value || '').trim();
+    const h1 = $('profile-name');
+    const t = h1 ? (h1.textContent || '').trim() : '';
+    return t || (me ? me.login : '');
+  }
+
+  function currentStatus() {
+    const ta = $('status-edit-frame');
+    if (ta) return (ta.value || '').trim();
+    const el = $('profile-status');
+    const t = el ? (el.textContent || '') : '';
+    return t;
+  }
+
+  function startNickEdit() {
+    const h1 = $('profile-name');
+    if (!h1 || !me) return;
+    if (h1.dataset.editing === '1') return;
+    nickEditing = true;
+    // Сохраняем оригинал для предпросмотра
+    origDisplayName = me.displayName || me.login || '';
+    h1.dataset.editing = '1';
+    h1.style.display = 'none';
+    const inp = document.createElement('input');
+    inp.className = 'input nick-edit-frame';
+    inp.id = 'nick-edit-frame';
+    inp.value = origDisplayName;
+    inp.maxLength = 80;
+    inp.setAttribute('autocomplete', 'off');
+    const wrap = h1.parentElement;
+    if (wrap) wrap.insertBefore(inp, h1);
+    const commit = () => {
+      if (h1.dataset.editing !== '1') return;
+      // Сохраняем только в предпросмотр, не в me
+      origDisplayName = (inp.value || '').trim() || me.login || '';
+      h1.textContent = origDisplayName;
+      h1.dataset.editing = '';
+      inp.remove();
+      h1.style.display = '';
+      renderNameStyles();
+      nickEditing = false;
+      nickEditCommit = null;
+      nickEditCancel = null;
+      // scheduleSave вызовется извне (при открытии save-confirm)
+    };
+    const cancel = () => {
+      if (h1.dataset.editing !== '1') return;
+      h1.dataset.editing = '';
+      inp.remove();
+      h1.style.display = '';
+      h1.textContent = origDisplayName;
+      nickEditing = false;
+      nickEditCommit = null;
+      nickEditCancel = null;
+    };
+    nickEditCommit = commit;
+    nickEditCancel = cancel;
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); commit(); }
+      if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+    });
+    inp.addEventListener('input', () => {
+      origDisplayName = (inp.value || '').trim() || me.login || '';
+      h1.textContent = origDisplayName;
+      scheduleSave();
+    });
+    inp.addEventListener('blur', () => { commit(); });
+    setTimeout(() => { try { inp.focus(); inp.select(); } catch (err) {} }, 0);
+  }
+
+  function startStatusEdit() {
+    const bubble = $('profile-status');
+    if (!bubble || !me) return;
+    if (statusEditing) return;
+    statusEditing = true;
+    // Сохраняем оригинал для предпросмотра
+    origStatus = me.status || '';
+    const ta = document.createElement('textarea');
+    ta.className = 'status-bubble status-edit-frame';
+    ta.id = 'status-edit-frame';
+    ta.value = origStatus;
+    ta.maxLength = 256;
+    ta.rows = 1;
+    bubble.style.display = 'none';
+    const wrap = bubble.parentNode;
+    if (wrap) wrap.insertBefore(ta, bubble);
+    const commit = () => {
+      if (!statusEditing) return;
+      statusEditing = false;
+      const t = $('status-edit-frame');
+      if (t) {
+        // Сохраняем только в предпросмотр, не в me
+        origStatus = (t.value || '').trim();
+        t.remove();
+        const b = $('profile-status');
+        const wrap = $('status-wrap');
+        if (b) {
+          b.style.display = '';
+          if (origStatus && origStatus.trim()) {
+            b.textContent = origStatus;
+            b.classList.remove('placeholder');
+            if (wrap) wrap.classList.add('edited');
+          } else {
+            b.textContent = 'О чём думаете?';
+            b.classList.add('placeholder');
+            if (wrap) wrap.classList.remove('edited');
+          }
+        }
+        // Не вызываем scheduleSave() здесь — сохранение произойдет по кнопке "Сохранить" в save-confirm
+      }
+    };
+    const cancel = () => { statusEditing = false; const t = $('status-edit-frame'); if (t) t.remove(); const b = $('profile-status'); if (b) b.style.display = ''; };
+    ta.addEventListener('input', () => {
+      origStatus = ta.value;
+      ta.style.height = 'auto';
+      ta.style.height = ta.scrollHeight + 'px';
+      scheduleSave();
+    });
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); commit(); }
+      if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+    });
+    ta.addEventListener('blur', () => { if (statusEditing) commit(); });
+    setTimeout(() => { try { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; ta.focus(); } catch (err) {} }, 0);
+  }
+
+  /* ---------- save ---------- */
+  function profilePayload() {
+    return {
+      displayName: currentDisplayName(),
+      status: currentStatus(),
+      bio: origBio,
+      nameStyle: me.nameStyle,
+      bannerColor: me.bannerColor,
+      preferredColor: me.bannerColor,
+      avatar: me.avatar,
+      banner: me.banner,
+      widgets: me.widgets,
+      customization: me.customization,
+      achievements: me.achievements,
+      tierLists: me.tierLists,
+      wheelSpins: me.wheelSpins,
+      participatedYear2026: me.participatedYear2026
+    };
+  }
+
+  async function saveNow() {
+    if (!me) return;
+    const seq = ++saveSeq;
+    const msg = $('save-msg');
+    if (msg) { msg.textContent = 'Сохраняем…'; msg.classList.remove('ok'); }
+    const { ok, data } = await api('PATCH', '/api/auth/profile', profilePayload());
+    if (seq !== saveSeq) return;
+    if (ok && data.ok) {
+      // Применяем предпросмотр к me перед обновлением с сервера
+      me.displayName = origDisplayName;
+      me.status = origStatus;
+      me.bio = origBio;
+      const localCustomization = me.customization;
+      me = Object.assign(me, data.user);
+      me.widgets = normalizeWidgets(me);
+      if (localCustomization) me.customization = localCustomization;
+      renderWidgets();
+      if (msg) { msg.textContent = 'Сохранено'; msg.classList.add('ok'); }
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => { if (msg) msg.textContent = ''; }, 2200);
+      pendingSave = false;
+      const sc = $('save-confirm');
+      if (sc) { sc.classList.remove('show'); sc.hidden = true; }
+    } else if (msg) {
+      msg.textContent = (data && data.error) || 'Не удалось сохранить';
+      msg.classList.remove('ok');
+    }
+  }
+
+  function scheduleSave() {
+    if (!me) return;
+    clearTimeout(saveTimer);
+
+    // Проверяем изменения по сравнению с исходными значениями из me
+    const nickInp = $('nick-edit-frame');
+    const statusTa = $('status-edit-frame');
+    const bioTa = $('edit-bio');
+
+    const curName = nickInp ? nickInp.value.trim() : (me.displayName || me.login || '').trim();
+    const curStatus = statusTa ? statusTa.value : (me.status || '');
+    const curBio = bioTa ? bioTa.value : (me.bio || '');
+
+    const origName = (me.displayName || me.login || '').trim();
+    const origSt = me.status || '';
+    const origBio2 = me.bio || '';
+
+    const hasChanges = curName !== origName || curStatus !== origSt || curBio !== origBio2;
+
+    if (!hasChanges) {
+      pendingSave = false;
+      const sc = $('save-confirm');
+      if (sc) { sc.classList.remove('show'); sc.hidden = true; }
+      return;
+    }
+
+    pendingSave = true;
+    const bar = $('save-confirm');
+    if (bar) { bar.hidden = false; bar.classList.add('show'); }
+  }
+
+  $('profile-name').addEventListener('click', startNickEdit);
+  $('profile-status').addEventListener('click', startStatusEdit);
+
+  // Отображаемый профиль при наведении на аватар
+  $('profile-avatar').addEventListener('mouseenter', openPublicProfile);
+  $('profile-avatar').addEventListener('mouseleave', closePublicProfile);
+  $('public-profile').addEventListener('mouseenter', () => $('public-profile').classList.add('show'));
+  $('public-profile').addEventListener('mouseleave', closePublicProfile);
+
+  // Статус: редактирование / очистка
+  $('status-edit').addEventListener('click', (e) => {
+    e.stopPropagation();
+    startStatusEdit();
+  });
+  $('status-clear').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!me) return;
+    origStatus = '';
+    const wrap = $('status-wrap');
+    if (wrap) wrap.classList.remove('edited');
+    const b = $('profile-status');
+    if (b) { b.textContent = 'О чём думаете?'; b.classList.add('placeholder'); }
+    scheduleSave();
+  });
+
+  $('save-confirm-save').addEventListener('click', async () => {
+    const bar = $('save-confirm');
+    if (bar) { bar.classList.remove('show'); bar.hidden = true; }
+    pendingSave = false;
+    await saveNow();
+    location.reload();
+  });
+  $('save-confirm-reset').addEventListener('click', () => {
+    const bar = $('save-confirm');
+    if (bar) { bar.classList.remove('shake'); bar.hidden = true; }
+    pendingSave = false;
+
+    // Синхронизируем переменные предпросмотра с оригинальными значениями из me
+    origDisplayName = me.displayName || me.login || '';
+    origStatus = me.status || '';
+    origBio = me.bio;
+
+    // Сброс ника, если открыто редактирование
+    const nickInp = $('nick-edit-frame');
+    if (nickInp) {
+      const h1 = $('profile-name');
+      nickInp.remove();
+      if (h1) {
+        h1.style.display = '';
+        h1.dataset.editing = '';
+        h1.textContent = origDisplayName;
+      }
+    }
+
+    // Сброс статуса, если открыто редактирование
+    const statusTa = $('status-edit-frame');
+    if (statusTa) {
+      const b = $('profile-status');
+      const wrap = $('status-wrap');
+      statusTa.remove();
+      if (b) {
+        b.style.display = '';
+        if (origStatus && origStatus.trim()) {
+          b.textContent = origStatus;
+          b.classList.remove('placeholder');
+          if (wrap) wrap.classList.add('edited');
+        } else {
+          b.textContent = 'О чём думаете?';
+          b.classList.add('placeholder');
+          if (wrap) wrap.classList.remove('edited');
+        }
+      }
+    }
+
+    // Сброс био к последнему сохранённому
+    $('edit-bio').value = me.bio || '';
+    const bioBar = $('bio-actions');
+    if (bioBar) bioBar.classList.remove('show');
+  });
+
+  function shakeEditingWindow(kind) {
+    if (kind === 'status') {
+      const b = $('profile-status');
+      if (b) { b.classList.remove('shake-x'); void b.offsetWidth; b.classList.add('shake-x'); }
+    }
+    document.body.classList.remove('nick-shake'); void document.body.offsetWidth; document.body.classList.add('nick-shake');
+  }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    const inNick = !!(t && t.closest && t.closest('#nick-edit-frame'));
+    const inStatus = !!(t && t.closest && t.closest('#status-edit-frame'));
+    const fromNickTrigger = !!(t && t.closest && t.closest('#profile-name'));
+    const fromStatusTrigger = !!(t && t.closest && t.closest('#profile-status'));
+    if (statusEditing && !inStatus && !fromStatusTrigger) shakeEditingWindow('status');
+
+    const sc = $('save-confirm');
+    const isProfileClick = !!(t && t.closest && (
+      t.closest('#profile-avatar') ||
+      t.closest('#profile-banner') ||
+      t.closest('#name-styles') ||
+      t.closest('#profile-status') ||
+      t.closest('#profile-name')
+    ));
+    if (pendingSave && sc && !sc.hidden && sc.classList.contains('show')) {
+      const inConfirm = !!(t && t.closest && t.closest('#save-confirm'));
+      if (!inConfirm && !isProfileClick) {
+        sc.classList.remove('shake');
+        void sc.offsetWidth;
+        sc.classList.add('shake');
+        setTimeout(() => { sc.classList.remove('shake'); }, 500);
+      }
+    }
+  });
+  $('edit-bio').addEventListener('input', () => { if (me) { origBio = $('edit-bio').value; scheduleSave(); } });
+
+  $('bio-acts-save').addEventListener('click', async () => {
+    if (!me) return;
+    me.bio = origBio;
+    const b = $('bio-actions');
+    if (b) b.classList.remove('show');
+    await saveNow();
+    origBio = me.bio;
+  });
+  $('bio-acts-reset').addEventListener('click', () => {
+    if (!me) return;
+    origBio = me.bio;
+    $('edit-bio').value = me.bio || '';
+    const b = $('bio-actions');
+    if (b) b.classList.remove('show');
+    const sc = $('save-confirm');
+    if (sc) { sc.classList.remove('show'); sc.hidden = true; }
+    pendingSave = false;
+  });
+
+  /* ---------- achievements ---------- */
+  const ACHIEVEMENTS = [
+    {
+      id: 'stylish',
+      title: 'Stylish',
+      desc: 'Заполнил аватар, баннер, статус, о себе и все виджеты',
+      icon: '🎨',
+      condition: (me) => {
+        const c = me.customization || {};
+        const w = me.widgets || {};
+        const g = w.games || {};
+        const widgetsFull = !!(g.favorite) && Array.isArray(g.favorites) && g.favorites.length >= 20 && Array.isArray(g.wishlist) && g.wishlist.length >= 100;
+        return !!(me.avatar || '').trim() && !!(me.banner || '').trim() && (me.status || '').trim().length > 0 && (me.bio || '').trim().length > 0 && widgetsFull;
+      }
+    },
+    {
+      id: 'klassika',
+      title: 'Классика \'87',
+      desc: 'hmm',
+      icon: '🕹️',
+      condition: (me) => me.__konamiEntered === true
+    },
+    {
+      id: 'first-stroke',
+      title: 'Первый мазок комом',
+      desc: 'Впервые воспользовался рисованием в профиле',
+      icon: '🖌️',
+      condition: (me) => {
+        const c = me.customization || {};
+        return !!(c.draw && c.draw.length > 0);
+      }
+    },
+    {
+      id: 'ugly-beauty',
+      title: 'В уродстве вижу красоту',
+      desc: 'Поставил свой первый стикер',
+      icon: '🫣',
+      condition: (me) => {
+        const c = me.customization || {};
+        return !!(c.stickers && c.stickers.length > 0);
+      }
+    },
+    {
+      id: 'penetration',
+      title: 'Есть пробитие',
+      desc: 'hmm',
+      icon: '💥',
+      condition: (me) => {
+        const g = (me.widgets && me.widgets.games) || {};
+        const goatName = (g.favorite && g.favorite.name) || '';
+        const favNames = (g.favorites || []).map(i => i.name || '');
+        const isGoat = goatName === 'STALZONE' || goatName === 'World of Tanks';
+        const isFav = favNames.includes('STALZONE') || favNames.includes('World of Tanks');
+        return isGoat || isFav;
+      }
+    },
+    {
+      id: 'tier-first',
+      title: 'Нежный новичок',
+      desc: 'Создайте ваш первый тир-лист',
+      icon: '🆕',
+      condition: (me) => (me.tierLists || 0) >= 1
+    },
+    {
+      id: 'tier-5',
+      title: 'Многозадачный',
+      desc: 'Создайте 5 тир-листов',
+      icon: '📋',
+      condition: (me) => (me.tierLists || 0) >= 5
+    },
+    {
+      id: 'tier-10',
+      title: 'Величайший',
+      desc: 'Создайте 10 тир-листов',
+      icon: '👑',
+      condition: (me) => (me.tierLists || 0) >= 10
+    },
+    {
+      id: 'wheel-1',
+      title: 'Один раз не лудоман',
+      desc: 'Прокрутите ваше первое колесо фортуны',
+      icon: '🎰',
+      condition: (me) => (me.wheelSpins || 0) >= 1
+    },
+    {
+      id: 'wheel-5',
+      title: 'Джонни Додеп',
+      desc: 'Прокрутите 5 колес фортуны',
+      icon: '🎡',
+      condition: (me) => (me.wheelSpins || 0) >= 5
+    },
+    {
+      id: 'wheel-10',
+      title: 'Высокие ставки',
+      desc: 'Прокрутите 10 колес фортуны',
+      icon: '🎲',
+      condition: (me) => (me.wheelSpins || 0) >= 10
+    },
+    {
+      id: 'year-26',
+      title: 'Итоговед \'26',
+      desc: 'Участник итогов года 2026 — выдаётся 20.12.2026',
+      icon: '🏆',
+      condition: (me) => me.participatedYear2026 === true && Date.now() >= Date.parse('2026-12-20T00:00:00+03:00')
+    }
+  ];
+
+  /* ---------- konami code (секретное достижение Классика '87) ---------- */
+  const KONAMI = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a','Enter'];
+  let konamiIndex = 0;
+  document.addEventListener('keydown', (e) => {
+    if (!me) return;
+    if (me.achievements && me.achievements.includes('klassika')) return;
+    const key = e.key;
+    if (key === KONAMI[konamiIndex]) {
+      konamiIndex++;
+      if (konamiIndex >= KONAMI.length) {
+        konamiIndex = 0;
+        me.__konamiEntered = true;
+        me.achievements = me.achievements || [];
+        if (!me.achievements.includes('klassika')) me.achievements.push('klassika');
+        scheduleSave();
+        persistAchievements();
+        checkAchievements();
+        renderAchievements();
+      }
+    } else {
+      konamiIndex = 0;
+      if (key === KONAMI[0]) konamiIndex = 1;
+    }
+  });
+
+  let achievementToastContainer = null;
+  function achievementToastContainerEl() {
+    if (!achievementToastContainer) {
+      achievementToastContainer = document.createElement('div');
+      achievementToastContainer.id = 'achievement-toast-container';
+      achievementToastContainer.style.cssText = 'position:fixed; top:80px; left:50%; transform:translateX(-50%); z-index:200; display:flex; flex-direction:column; gap:8px; pointer-events:none;';
+      document.body.appendChild(achievementToastContainer);
+    }
+    return achievementToastContainer;
+  }
+
+  function showAchievementToast(ach) {
+    const c = achievementToastContainerEl();
+    const el = document.createElement('div');
+    el.className = 'achievement-toast';
+    el.style.cssText = 'display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:12px; border:1px solid var(--border); background:rgba(15,16,22,.96); box-shadow:0 18px 50px rgba(0,0,0,.55); animation:achToastIn .3s ease; min-width:260px;';
+    el.innerHTML =
+      '<div class="ach-toast-icon" style="font-size:26px;">' + escapeHtml(ach.icon) + '</div>' +
+      '<div class="ach-toast-text" style="display:flex; flex-direction:column;">' +
+      '<div style="font-weight:800; color:#fff;">Достижение разблокировано</div>' +
+      '<div style="font-size:11px; color:var(--muted); margin-top:2px;">' + escapeHtml(ach.title) + '</div>' +
+      '</div>';
+    c.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(-10px)'; }, 3000);
+    setTimeout(() => { el.remove(); }, 3600);
+  }
+
+  function checkAchievements() {
+    if (!me) return [];
+    if (!Array.isArray(me.achievements)) me.achievements = [];
+    me.achievementProgress = me.achievementProgress || {};
+    const newly = [];
+    ACHIEVEMENTS.forEach(ach => {
+      if (me.achievements.includes(ach.id)) return;
+      if (ach.condition(me)) {
+        me.achievements.push(ach.id);
+        newly.push(ach);
+      }
+    });
+    if (newly.length) {
+      scheduleSave();
+      persistAchievements();
+      newly.forEach(ach => showAchievementToast(ach));
+    }
+    renderAchievements();
+    return newly;
+  }
+
+  let achSaveTimer = null;
+  function persistAchievements() {
+    if (!me) return;
+    clearTimeout(achSaveTimer);
+    achSaveTimer = setTimeout(async () => {
+      try {
+        await api('PATCH', '/api/auth/profile', {
+          achievements: me.achievements,
+          achievementProgress: me.achievementProgress
+        });
+      } catch (_) {}
+    }, 400);
+  }
+
+  function renderAchievements() {
+    const grid = $('ach-grid');
+    if (!grid || !me) return;
+    grid.innerHTML = '';
+    const unlocked = me.achievements || [];
+    ACHIEVEMENTS.forEach(ach => {
+      const isUnlocked = unlocked.includes(ach.id);
+      const card = document.createElement('div');
+      card.className = 'ach' + (isUnlocked ? ' ach-unlocked' : ' ach-locked');
+      card.title = ach.title + ' — ' + ach.desc;
+      card.style.position = 'relative';
+      card.innerHTML = '<div class="ach-icon" style="font-size:24px;">' + escapeHtml(ach.icon) + '</div>' +
+        '<div class="ach-label" style="font-size:8.5px; margin-top:7px; line-height:1.15; text-align:center; padding:0 4px; color:' + (isUnlocked ? '#c9cad6' : '#6b6b7e') + '">' + escapeHtml(ach.title) + '</div>';
+      if (!isUnlocked) {
+        const lock = document.createElement('div');
+        lock.className = 'ach-lock';
+        lock.textContent = '🔒';
+        lock.style.cssText = 'position:absolute; inset:0; display:grid; place-items:center; font-size:18px; background:rgba(0,0,0,.45); border-radius:12px; pointer-events:none;';
+        card.appendChild(lock);
+      }
+      grid.appendChild(card);
+    });
+    const txt = $('ach-unlock-text');
+    if (txt) txt.textContent = 'Разблокировано: ' + unlocked.length + ' из ' + ACHIEVEMENTS.length;
+  }
+
+  $('avatar-file').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      me.avatar = await uploadFile(file);
+      renderProfile();
+      await saveNow();
+      openAvatarPreview(me.avatar);
+    } catch (err) { setSaveError(err.message); }
+  });
+
+  $('banner-upload').addEventListener('click', () => $('banner-file').click());
+  $('banner-file').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      me.banner = await uploadFile(file);
+      renderProfile();
+      openBannerPreview(me.banner);
+      await saveNow();
+    } catch (err) { setSaveError(err.message); }
+  });
+
+  $('profile-avatar').addEventListener('click', () => { $('avatar-file').click(); });
+  $('profile-banner').addEventListener('click', () => { $('banner-file').click(); });
+
+  $('banner-clear').addEventListener('click', async () => {
+    me.banner = '';
+    renderProfile();
+    await saveNow();
+  });
+
+  /* ---------- uploads helpers ---------- */
+  function readFileBase64(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result));
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+  }
+
+  async function uploadFile(file) {
+    const dataBase64 = await readFileBase64(file);
+    const { ok, data } = await api('POST', '/api/upload', { filename: file.name, dataBase64 });
+    if (!ok || !data.ok) throw new Error((data && data.error) || 'Не удалось загрузить файл');
+    return data.url;
+  }
+
+  function setSaveError(text) {
+    const msg = $('save-msg');
+    if (msg) { msg.textContent = text; msg.classList.remove('ok'); }
+  }
+
+  /* ---------- avatar preview ---------- */
+  const avatarPrev = { canvas: null, ctx: null, img: null, iw: 0, ih: 0, scale: 1, ox: 0, oy: 0, size: 320 };
+  let avatarPrevDrag = null;
+
+  function openAvatarPreview(url) {
+    const modal = $('avatar-preview-modal');
+    const canvas = document.getElementById('avatar-prev-canvas');
+    if (!modal || !canvas) return;
+    me.avatar = url;
+    avatarPrev.img = new Image();
+    avatarPrev.img.onload = () => {
+      avatarPrev.iw = avatarPrev.img.naturalWidth || 1;
+      avatarPrev.ih = avatarPrev.img.naturalHeight || 1;
+      // подогнать под круг: чтобы вся картинка поместилась
+      avatarPrev.scale = Math.min(avatarPrev.size / avatarPrev.iw, avatarPrev.size / avatarPrev.ih);
+      avatarPrev.ox = 0;
+      avatarPrev.oy = 0;
+      const z = $('avatar-prev-zoom');
+      if (z) { z.value = avatarPrev.scale.toFixed(2); z.min = '0.25'; z.max = '3'; z.step = '0.01'; }
+      drawAvatarPrev();
+      modal.hidden = false;
+    };
+    avatarPrev.img.src = url;
+    drawAvatarPrev();
+  }
+
+  function drawAvatarPrev() {
+    const canvas = document.getElementById('avatar-prev-canvas');
+    if (!canvas || !avatarPrev.img) return;
+    const size = avatarPrev.size;
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+
+    const cx = size / 2, cy = size / 2, r = size / 2;
+
+    // тень под кругом
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fill();
+    ctx.restore();
+
+    // обводка круга-обрезки (как у Discord)
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.clip();
+    const s = avatarPrev.scale;
+    const dw = avatarPrev.iw * s;
+    const dh = avatarPrev.ih * s;
+    ctx.drawImage(avatarPrev.img, cx - dw / 2 + avatarPrev.ox, cy - dh / 2 + avatarPrev.oy, dw, dh);
+    ctx.restore();
+
+    // рамка круга
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255,255,255,.55)';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  (function bindAvatarPrevDrag() {
+    const canvas = document.getElementById('avatar-prev-canvas');
+    if (!canvas) return;
+    canvas.addEventListener('pointerdown', (e) => {
+      avatarPrevDrag = { x: e.clientX, y: e.clientY, ox: avatarPrev.ox, oy: avatarPrev.oy };
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!avatarPrevDrag) return;
+      const s = avatarPrev.scale;
+      avatarPrev.ox = avatarPrevDrag.ox + (e.clientX - avatarPrevDrag.x) / s;
+      avatarPrev.oy = avatarPrevDrag.oy + (e.clientY - avatarPrevDrag.y) / s;
+      // clamping: картинка не убегает дальше, чем нужно, чтобы круг не был пустым
+      const maxOx = Math.max(0, (avatarPrev.iw * s - avatarPrev.size) / 2);
+      const maxOy = Math.max(0, (avatarPrev.ih * s - avatarPrev.size) / 2);
+      avatarPrev.ox = Math.max(-maxOx, Math.min(maxOx, avatarPrev.ox));
+      avatarPrev.oy = Math.max(-maxOy, Math.min(maxOy, avatarPrev.oy));
+      drawAvatarPrev();
+    });
+    const end = () => { avatarPrevDrag = null; };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+  })();
+
+  async function avatarPrevSave() {
+    const N = 256;
+    const src = document.createElement('canvas');
+    src.width = N;
+    src.height = N;
+    const sctx = src.getContext('2d');
+    sctx.fillStyle = '#0b0c10';
+    sctx.fillRect(0, 0, N, N);
+    const s = avatarPrev.scale;
+    // вырезаем квадрат NxN из текущего вида круга
+    const sx = avatarPrev.iw / 2 - N / (2 * s) - avatarPrev.ox / s;
+    const sy = avatarPrev.ih / 2 - N / (2 * s) - avatarPrev.oy / s;
+    const sw = N / s;
+    const sh = N / s;
+    sctx.drawImage(avatarPrev.img, sx, sy, sw, sh, 0, 0, N, N);
+    // накладываем круглую маску
+    sctx.save();
+    sctx.beginPath();
+    sctx.arc(N / 2, N / 2, N / 2, 0, Math.PI * 2);
+    sctx.clip();
+    sctx.globalCompositeOperation = 'destination-in';
+    sctx.fillStyle = '#000';
+    sctx.fill();
+    sctx.restore();
+    const blob = await new Promise((res) => src.toBlob(res, 'image/png'));
+    const file = new File([blob], 'avatar-crop.png', { type: 'image/png' });
+    const url = await uploadFile(file);
+    me.avatar = url;
+    renderProfile();
+    await saveNow();
+  }
+
+  function closeAvatarPreview() { const m = $('avatar-preview-modal'); if (m) m.hidden = true; }
+  $('avatar-prev-save').addEventListener('click', async () => { try { await avatarPrevSave(); closeAvatarPreview(); } catch (err) { setSaveError(err.message); } });
+  document.querySelectorAll('#avatar-preview-modal [data-close]').forEach(b => b.addEventListener('click', () => closeAvatarPreview()));
+  $('avatar-prev-zoom').addEventListener('input', () => {
+    const v = Number($('avatar-prev-zoom').value) || 1;
+    const old = avatarPrev.scale;
+    avatarPrev.scale = v;
+    // при зуме корректируем оффсет, чтобы центр не уезжал
+    const dS = v - old;
+    avatarPrev.ox -= dS * avatarPrev.iw / 2 / old * 0;
+    drawAvatarPrev();
+  });
+
+  /* ---------- banner preview ---------- */
+  const BANNER_PREVIEW_IDEAL_SIZE = { w: 1230, h: 360 };
+  let bannerPrevDrag = null;
+  let bannerPrevOffset = { x: 0, y: 0 };
+
+  function openBannerPreview(url) {
+    const modal = $('banner-preview-modal');
+    const img = $('banner-preview-img');
+    const dashed = $('banner-preview-dashed');
+    const box = $('banner-preview-box');
+    const msg = $('banner-preview-msg');
+    if (!modal || !img || !dashed || !box) return;
+    me.banner = url;
+    bannerPrevOffset = { x: 0, y: 0 };
+    img.style.transform = 'translate(0,0)';
+    img.onload = () => {
+      const br = box.getBoundingClientRect();
+      const dispW = Math.round(br.width);
+      const dispH = Math.round(br.height);
+      const imgAspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+      const idealAspect = BANNER_PREVIEW_IDEAL_SIZE.w / Math.max(1, BANNER_PREVIEW_IDEAL_SIZE.h);
+      const boxAspect = dispW / Math.max(1, dispH);
+      const mismatch = Math.abs(imgAspect - idealAspect) > 0.02 || Math.abs(imgAspect - boxAspect) > 0.02;
+      dashed.hidden = !mismatch;
+      if (msg) msg.textContent = mismatch
+        ? 'Разрешение отличается от отображаемого (' + BANNER_PREVIEW_IDEAL_SIZE.w + '×' + BANNER_PREVIEW_IDEAL_SIZE.h + ') — пунктирная линия.'
+        : 'Разрешение совпадает с отображаемым.';
+      modal.hidden = false;
+    };
+    img.src = url;
+    if (msg) msg.textContent = '';
+    modal.hidden = false;
+  }
+  function closeBannerPreview() { const m = $('banner-preview-modal'); if (m) m.hidden = true; }
+  $('banner-preview-save').addEventListener('click', closeBannerPreview);
+  document.querySelectorAll('#banner-preview-modal [data-close]').forEach(b => b.addEventListener('click', () => closeBannerPreview()));
+
+  (function bindBannerPrevDrag() {
+    const box = document.getElementById('banner-preview-box');
+    if (!box) return;
+    box.addEventListener('pointerdown', (e) => {
+      bannerPrevDrag = { x: e.clientX, y: e.clientY, ox: bannerPrevOffset.x, oy: bannerPrevOffset.y };
+      try { box.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (!bannerPrevDrag) return;
+      const img = document.getElementById('banner-preview-img');
+      if (!img) return;
+      bannerPrevOffset.x = bannerPrevDrag.ox + (e.clientX - bannerPrevDrag.x);
+      bannerPrevOffset.y = bannerPrevDrag.oy + (e.clientY - bannerPrevDrag.y);
+      // clamping: картинка не убегает за границы коробки слишком далеко
+      const br = box.getBoundingClientRect();
+      const maxX = Math.max(0, (img.naturalWidth - br.width) / 2);
+      const maxY = Math.max(0, (img.naturalHeight - br.height) / 2);
+      bannerPrevOffset.x = Math.max(-maxX, Math.min(maxX, bannerPrevOffset.x));
+      bannerPrevOffset.y = Math.max(-maxY, Math.min(maxY, bannerPrevOffset.y));
+      img.style.transform = 'translate(' + bannerPrevOffset.x + 'px,' + bannerPrevOffset.y + 'px)';
+    });
+    const end = () => { bannerPrevDrag = null; };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+  })();
+
+  /* ---------- password ---------- */
+  $('btn-password').addEventListener('click', () => {
+    $('pwd-current').value = '';
+    $('pwd-new').value = '';
+    $('pwd-new2').value = '';
+    $('pwd-msg').textContent = '';
+    $('pwd-msg').classList.remove('ok');
+    $('password-modal').hidden = false;
+    setTimeout(() => $('pwd-current').focus(), 30);
+  });
+
+  $('pwd-save').addEventListener('click', async () => {
+    const current = $('pwd-current').value;
+    const next = $('pwd-new').value;
+    const next2 = $('pwd-new2').value;
+    const msg = $('pwd-msg');
+    if (!current) { msg.textContent = 'Введи текущий пароль'; msg.classList.remove('ok'); return; }
+    if (next.length < 6) { msg.textContent = 'Новый пароль минимум 6 символов'; msg.classList.remove('ok'); return; }
+    if (next !== next2) { msg.textContent = 'Новые пароли не совпадают'; msg.classList.remove('ok'); return; }
+    const btn = $('pwd-save');
+    btn.disabled = true;
+    const { ok, data } = await api('POST', '/api/auth/password', { currentPassword: current, newPassword: next });
+    btn.disabled = false;
+    if (ok && data.ok) {
+      $('pwd-current').value = '';
+      $('pwd-new').value = '';
+      $('pwd-new2').value = '';
+      msg.textContent = 'Пароль изменён';
+      msg.classList.add('ok');
+      setTimeout(() => { $('password-modal').hidden = true; }, 700);
+    } else {
+      msg.textContent = (data && data.error) || 'Не удалось изменить пароль';
+      msg.classList.remove('ok');
+    }
+  });
+
+  /* ---------- logout ---------- */
+  $('btn-logout').addEventListener('click', async () => {
+    try { await api('POST', '/api/auth/logout'); } catch (e) {}
+    me = null;
+    show('view-auth');
+    $('topbar-title').innerHTML = 'profile <span class="beta-badge">βeta</span>';
+  });
+
+  /* ---------- achievements ---------- */
+  const LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
+
+  /* ================= COLOR SPECTRUM ================= */
+  const svCanvas = $('sv-canvas');
+  const hueCanvas = $('hue-canvas');
+  const svCtx = svCanvas.getContext('2d');
+  const hueCtx = hueCanvas.getContext('2d');
+
+  function hsvToRgb(h, s, v) {
+    h = ((h % 360) + 360) % 360;
+    const c = v * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = v - c;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    return { r: Math.round((r + m) * 255), g: Math.round((g + m) * 255), b: Math.round((b + m) * 255) };
+  }
+  function rgbToHsv(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    let h = 0;
+    if (d) {
+      if (max === r) h = ((g - b) / d) % 6;
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60; if (h < 0) h += 360;
+    }
+    return { h, s: max ? d / max : 0, v: max };
+  }
+  function hexToRgb(hex) {
+    const m = String(hex).replace('#','').match(/^([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (!m) return null;
+    let s = m[1];
+    if (s.length === 3) s = s.split('').map(c => c + c).join('');
+    return { r: parseInt(s.slice(0,2),16), g: parseInt(s.slice(2,4),16), b: parseInt(s.slice(4,6),16) };
+  }
+  function rgbToHex(r, g, b) {
+    return '#' + [r,g,b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2,'0')).join('');
+  }
+
+  function drawColorFields() {
+    const w = svCanvas.width, h = svCanvas.height;
+    svCtx.fillStyle = 'hsl(' + spectrum.h + ', 100%, 50%)';
+    svCtx.fillRect(0, 0, w, h);
+    let grd = svCtx.createLinearGradient(0, 0, w, 0);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    svCtx.fillStyle = grd; svCtx.fillRect(0, 0, w, h);
+    grd = svCtx.createLinearGradient(0, 0, 0, h);
+    grd.addColorStop(0, 'rgba(0,0,0,0)');
+    grd.addColorStop(1, 'rgba(0,0,0,1)');
+    svCtx.fillStyle = grd; svCtx.fillRect(0, 0, w, h);
+
+    const hg = hueCtx.createLinearGradient(0, 0, hueCanvas.width, 0);
+    for (let i = 0; i <= 360; i += 30) hg.addColorStop(i / 360, 'hsl(' + i + ', 100%, 50%)');
+    hueCtx.fillStyle = hg; hueCtx.fillRect(0, 0, hueCanvas.width, hueCanvas.height);
+
+    positionMarkers();
+  }
+
+  function positionMarkers() {
+    const sv = $('sv-marker'), hm = $('hue-marker');
+    const rect = svCanvas.getBoundingClientRect();
+    sv.style.left = (spectrum.s * rect.width) + 'px';
+    sv.style.top = ((1 - spectrum.v) * rect.height) + 'px';
+    const hrect = hueCanvas.getBoundingClientRect();
+    hm.style.left = (spectrum.h / 360 * hrect.width) + 'px';
+  }
+
+  function updateSpectrumUi() {
+    const rgb = hsvToRgb(spectrum.h, spectrum.s, spectrum.v);
+    const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+    $('rgb-r').value = rgb.r; $('rgb-g').value = rgb.g; $('rgb-b').value = rgb.b;
+    $('spectrum-hex').value = hex;
+    $('spectrum-preview').style.background = hex;
+    positionMarkers();
+    document.querySelectorAll('#spectrum-swatches .swatch').forEach(sw => sw.classList.toggle('selected', sw.dataset.color === hex));
+  }
+
+  function setSpectrumFromHex(hex) {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return;
+    spectrum = rgbToHsv(rgb.r, rgb.g, rgb.b);
+    drawSpectrum();
+    updateSpectrumUi();
+  }
+
+  function drawSpectrum() {
+    drawColorFields();
+    updateSpectrumUi();
+  }
+
+  function bindSvDrag() {
+    let dragging = false;
+    const apply = (clientX, clientY) => {
+      const r = svCanvas.getBoundingClientRect();
+      const s = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+      const v = Math.max(0, Math.min(1, 1 - (clientY - r.top) / r.height));
+      spectrum.s = s; spectrum.v = v;
+      drawSpectrum();
+    };
+    svCanvas.addEventListener('pointerdown', (e) => { dragging = true; svCanvas.setPointerCapture(e.pointerId); apply(e.clientX, e.clientY); });
+    svCanvas.addEventListener('pointermove', (e) => { if (dragging) apply(e.clientX, e.clientY); });
+    svCanvas.addEventListener('pointerup', () => { dragging = false; });
+    svCanvas.addEventListener('pointercancel', () => { dragging = false; });
+  }
+
+  function bindHueDrag() {
+    let dragging = false;
+    const apply = (clientX) => {
+      const r = hueCanvas.getBoundingClientRect();
+      const h = Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * 360;
+      spectrum.h = h;
+      drawSpectrum();
+    };
+    hueCanvas.addEventListener('pointerdown', (e) => { dragging = true; hueCanvas.setPointerCapture(e.pointerId); apply(e.clientX); });
+    hueCanvas.addEventListener('pointermove', (e) => { if (dragging) apply(e.clientX); });
+    hueCanvas.addEventListener('pointerup', () => { dragging = false; });
+    hueCanvas.addEventListener('pointercancel', () => { dragging = false; });
+  }
+
+  function bindRgbInputs() {
+    ['rgb-r','rgb-g','rgb-b'].forEach(id => {
+      $(id).addEventListener('input', () => {
+        const r = Number($('rgb-r').value) || 0, g = Number($('rgb-g').value) || 0, b = Number($('rgb-b').value) || 0;
+        spectrum = rgbToHsv(Math.min(255, r), Math.min(255, g), Math.min(255, b));
+        drawSpectrum();
+      });
+    });
+    $('spectrum-hex').addEventListener('input', () => {
+      const v = $('spectrum-hex').value.trim();
+      if (/^#?[0-9a-f]{6}$/i.test(v)) setSpectrumFromHex(v.startsWith('#') ? v : '#' + v);
+    });
+  }
+
+  function buildSpectrumSwatches() {
+    const rgb = hsvToRgb(spectrum.h, spectrum.s, spectrum.v);
+    buildSwatches('spectrum-swatches', rgbToHex(rgb.r, rgb.g, rgb.b), (hex) => setSpectrumFromHex(hex));
+  }
+
+  function openColorModal(title, hex, cb) {
+    colorApply = cb;
+    $('color-modal-title').textContent = title;
+    const rgb = hexToRgb(hex) || { r:225, g:29, b:72 };
+    spectrum = rgbToHsv(rgb.r, rgb.g, rgb.b);
+    $('color-modal').hidden = false;
+    requestAnimationFrame(() => {
+      buildSpectrumSwatches();
+      drawSpectrum();
+    });
+  }
+
+  $('color-apply').addEventListener('click', () => {
+    const hex = $('spectrum-hex').value.trim();
+    if (colorApply) colorApply(/^#[0-9a-f]{6}$/i.test(hex) ? hex.toLowerCase() : '#e11d48');
+    $('color-modal').hidden = true;
+  });
+
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => { $(btn.dataset.close).hidden = true; });
+  });
+  document.querySelectorAll('.modal').forEach(m => {
+    m.addEventListener('click', (e) => { if (e.target === m) m.hidden = true; });
+  });
+
+  $('eyedropper').addEventListener('click', async () => {
+    if (!window.EyeDropper) { setSaveError('Пипетка не поддерживается браузером'); return; }
+    try {
+      const result = await new window.EyeDropper().open();
+      setSpectrumFromHex(result.sRGBHex);
+    } catch (e) {}
+  });
+
+  /* Цвет баннера фиксирован при регистрации — выбор цвета отключён */
+
+  /* ================= PROFILE CUSTOMIZATION ================= */
+  const CUSTOM_LAYER_IDS = { draw: 'draw-canvas', frame: 'frame-canvas' };
+  const MAX_STICKERS = 5;
+  const customState = {
+    mode: null,          // draw | frame | avatarFrame
+    stroke: null,
+    lastPoint: null,
+    erasing: false,
+    stickerEdit: false,
+    selected: null,
+    protectTipTimer: null,
+    brushSize: 4,
+    pendingDiscard: null
+  };
+  const avatarFrameState = {
+    canvas: null, ctx: null, w: 280, h: 280, dpr: 1, drawing: false, stroke: null, lastPoint: null
+  };
+  let statusEditing = false;
+  let nickEditing = false;
+  let nickEditCommit = null;
+  let nickEditCancel = null;
+  let bioDraft = null;
+  const canvasState = { w: 1, h: 1, dpr: 1 };
+  const cropState = {
+    src: '', name: 'sticker', nw: 0, nh: 0, aspect: 1,
+    zoom: 1, ox: 0, oy: 0, scale: 1, base: 1, fw: 0, fh: 0, drag: null
+  };
+
+  function emptyCustomization() {
+    return { draw: [], overlay: [], frame: [], stickers: [] };
+  }
+
+  function normalizeCustomization(raw) {
+    const out = emptyCustomization();
+    if (!raw || typeof raw !== 'object') return out;
+    ['draw', 'overlay', 'frame'].forEach(name => {
+      if (!Array.isArray(raw[name])) return;
+      out[name] = raw[name].filter(st => st && Array.isArray(st.points) && st.points.length >= 2).map(st => ({
+        color: /^#[0-9a-fA-F]{6}$/.test(String(st.color || '')) ? String(st.color).toLowerCase() : '#ffffff',
+        width: Math.max(1, Math.min(30, Number(st.width) || 4)),
+        erase: !!st.erase,
+        points: st.points.filter(p => Array.isArray(p) && p.length >= 2)
+          .map(p => [Math.max(0, Math.min(1, Number(p[0]) || 0)), Math.max(0, Math.min(1, Number(p[1]) || 0))])
+      })).filter(st => st.points.length >= 2);
+    });
+    if (Array.isArray(raw.stickers)) {
+      out.stickers = raw.stickers.filter(s => s && typeof s === 'object' && s.url).map(s => ({
+        id: String(s.id || ('sticker_' + Math.random().toString(36).slice(2, 10))),
+        url: String(s.url),
+        name: String(s.name || 'sticker').slice(0, 80),
+        x: Number.isFinite(Number(s.x)) ? Number(s.x) : 0.36,
+        y: Number.isFinite(Number(s.y)) ? Number(s.y) : 0.2,
+        w: Math.max(0.02, Number(s.w) || 0.2),
+        h: Math.max(0.02, Number(s.h) || 0.2),
+        rot: Number(s.rot) || 0,
+        opacity: Number.isFinite(Number(s.opacity)) ? Number(s.opacity) : 1,
+        ar: Math.max(0.05, Math.min(10, Number(s.ar) || 1)),
+        crop: (s.crop && typeof s.crop === 'object') ? {
+          x: Math.max(0, Math.min(1, Number(s.crop.x) || 0)),
+          y: Math.max(0, Math.min(1, Number(s.crop.y) || 0)),
+          w: Math.max(0.01, Math.min(1, Number(s.crop.w) || 1)),
+          h: Math.max(0.01, Math.min(1, Number(s.crop.h) || 1))
+        } : { x: 0, y: 0, w: 1, h: 1 }
+      }));
+    }
+    return out;
+  }
+
+  function clampNum(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function layerCanvas(name) { return $(CUSTOM_LAYER_IDS[name]); }
+
+  function sizeCanvases() {
+    const wrap = $('custom-wrap');
+    if (!wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) return;
+    const w = Math.round(rect.width);
+    const h = Math.round(rect.height);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvasState.w = w;
+    canvasState.h = h;
+    canvasState.dpr = dpr;
+    Object.keys(CUSTOM_LAYER_IDS).forEach(name => {
+      const c = layerCanvas(name);
+      if (!c) return;
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
+      c.style.width = w + 'px';
+      c.style.height = h + 'px';
+      drawLayer(name);
+    });
+    const hit = $('draw-hit');
+    if (hit) {
+      hit.width = Math.round(w * dpr);
+      hit.height = Math.round(h * dpr);
+      hit.style.width = w + 'px';
+      hit.style.height = h + 'px';
+    }
+    const stickers = $('custom-stickers');
+    if (stickers) {
+      stickers.style.top = rect.top + 'px';
+      stickers.style.left = rect.left + 'px';
+      stickers.style.width = w + 'px';
+      stickers.style.height = h + 'px';
+    }
+  }
+
+  function paintStroke(ctx, stroke, ox, oy, w, h) {
+    const pts = stroke.points || [];
+    if (!pts.length) return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(1, Number(stroke.width) || 4);
+    ctx.globalCompositeOperation = stroke.erase ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = stroke.erase ? '#000000' : (stroke.color || '#ffffff');
+    ctx.beginPath();
+    ctx.moveTo(ox + pts[0][0] * w, oy + pts[0][1] * h);
+    for (let i = 1; i < pts.length; i++) {
+      ctx.lineTo(ox + pts[i][0] * w, oy + pts[i][1] * h);
+    }
+    if (pts.length === 1) ctx.lineTo(ox + pts[0][0] * w + 0.01, oy + pts[0][1] * h + 0.01);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawLayer(name) {
+    const c = layerCanvas(name);
+    if (!c || !c.getContext) return;
+    const ctx = c.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, c.width, c.height);
+    const strokes = (me && me.customization && me.customization[name]) || [];
+    if (name === 'frame') {
+      const av = $('profile-avatar');
+      const wrap = $('custom-wrap');
+      if (!av || !wrap) return;
+      const ar = av.getBoundingClientRect();
+      const wr = wrap.getBoundingClientRect();
+      const cx = ar.left - wr.left + ar.width / 2;
+      const cy = ar.top - wr.top + ar.height / 2;
+      const r = Math.max(ar.width, ar.height) / 2;
+      ctx.setTransform(canvasState.dpr, 0, 0, canvasState.dpr, 0, 0);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.6, 0, Math.PI * 2);
+      ctx.clip();
+      var R2 = r * 1.35;
+      strokes.forEach(st => {
+        const pts = st.points || [];
+        if (!pts.length) return;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(1, Number(st.width) || 4);
+        ctx.globalCompositeOperation = st.erase ? 'destination-out' : 'source-over';
+        ctx.strokeStyle = st.erase ? '#000000' : (st.color || '#ffffff');
+        ctx.beginPath();
+        const s0 = pts[0];
+        ctx.moveTo(cx + s0[0] * R2, cy + s0[1] * R2);
+        for (let i = 1; i < pts.length; i++) {
+          const p = pts[i];
+          ctx.lineTo(cx + p[0] * R2, cy + p[1] * R2);
+        }
+        if (pts.length === 1) ctx.lineTo(cx + s0[0] * R2 + 0.01, cy + s0[1] * R2 + 0.01);
+        ctx.stroke();
+        ctx.restore();
+      });
+      ctx.restore();
+      return;
+    }
+    ctx.setTransform(canvasState.dpr, 0, 0, canvasState.dpr, 0, 0);
+    strokes.forEach(st => paintStroke(ctx, st, 0, 0, canvasState.w, canvasState.h));
+  }
+
+  function drawSegment(name, from, to, stroke) {
+    const c = layerCanvas(name);
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    ctx.setTransform(canvasState.dpr, 0, 0, canvasState.dpr, 0, 0);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(1, Number(stroke.width) || 4);
+    ctx.globalCompositeOperation = stroke.erase ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = stroke.erase ? '#000000' : (stroke.color || '#ffffff');
+    ctx.beginPath();
+    ctx.moveTo(from[0] * canvasState.w, from[1] * canvasState.h);
+    ctx.lineTo(to[0] * canvasState.w, to[1] * canvasState.h);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function normPoint(e) {
+    const rect = $('draw-hit').getBoundingClientRect();
+    return [
+      clampNum((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1),
+      clampNum((e.clientY - rect.top) / Math.max(1, rect.height), 0, 1)
+    ];
+  }
+
+  function isProtectedPoint(x, y) {
+    let stack = [];
+    try { stack = document.elementsFromPoint(x, y) || []; } catch (e) { return false; }
+    for (const el of stack) {
+      if (!el || el.nodeType !== 1) continue;
+      if (el.classList && (el.classList.contains('custom-canvas') || el.classList.contains('custom-stickers') ||
+          el.classList.contains('custom-sticker') || el.classList.contains('sticker-img') ||
+          el.classList.contains('custom-wrap'))) continue;
+      if (el.closest && el.closest('#draw-toolbar, #sticker-edit-bar, #custom-modal, #sticker-modal, .topbar')) return false;
+      if (el === document.body || el === document.documentElement || el.id === 'view-profile' ||
+          (el.classList && (el.classList.contains('stage') || el.classList.contains('profile-layout')))) continue;
+      if (el.closest && el.closest('#view-profile') && el.matches(PROTECT_SELECTOR)) return true;
+    }
+    return false;
+  }
+
+  function flashProtect() {
+    const tip = $('draw-protect-tip');
+    if (!tip) return;
+    tip.hidden = false;
+    clearTimeout(customState.protectTipTimer);
+    customState.protectTipTimer = setTimeout(() => { tip.hidden = true; }, 700);
+  }
+
+  function updateBrushSize(val) {
+    const n = clampNum(Number(val) || 4, 1, 40);
+    customState.brushSize = n;
+    const r = $('brush-size');
+    const ro = $('brush-size-readout');
+    if (r) r.value = String(n);
+    if (ro) ro.textContent = n + ' px';
+    updateBrushCursorSize();
+  }
+  function adjustBrush(delta) {
+    updateBrushSize((Number(customState.brushSize) || 4) + delta);
+  }
+  function undoDrawingStep() {
+    if (!customState.mode || !me) return;
+    if (customState.mode === 'avatarFrame') {
+      if (!avatarFrameState.tempStrokes) avatarFrameState.tempStrokes = (me.customization && me.customization.frame) ? JSON.parse(JSON.stringify(me.customization.frame)) : [];
+      if (avatarFrameState.tempStrokes.length) {
+        avatarFrameState.tempStrokes.pop();
+        avatarFrameState.dirty = true;
+        redrawAvatarFrameCanvas();
+      }
+      return;
+    }
+    const arr = me.customization && me.customization[customState.mode];
+    if (arr && arr.length) {
+      arr.pop();
+      drawLayer(customState.mode);
+      customState.pendingDiscard = true;
+      scheduleSave();
+      updateCustomStatus();
+    }
+  }
+  function tryExitDrawing(reopen) {
+    if (customState.mode === 'avatarFrame') {
+      avatarFrameState.drawing = false;
+      avatarFrameState.stroke = null;
+      avatarFrameState.lastPoint = null;
+      var c = $('avatar-frame-canvas'); if (c) c.classList.remove('drawing');
+      $('avatar-frame-modal').hidden = true;
+      $('draw-toolbar').hidden = true;
+      document.body.classList.remove('custom-drawing');
+      setBrushCursorVisible(false);
+      customState.mode = null;
+      if (reopen) $('custom-modal').hidden = false;
+      return;
+    }
+    if (customState.mode && customState.pendingDiscard) {
+      if (!confirm('Выйти из режима рисования? Последний несохранённый шаг может быть потерян.')) return;
+    }
+    finishDrawing(reopen);
+  }
+
+  function updateBrushCursorSize() {
+    const cur = $('brush-cursor');
+    if (!cur || cur.hidden) return;
+    const d = Math.max(4, Number(customState.brushSize) || 4);
+    cur.style.width = d + 'px';
+    cur.style.height = d + 'px';
+    cur.style.marginLeft = (-(d / 2)) + 'px';
+    cur.style.marginTop = (-(d / 2)) + 'px';
+  }
+
+  function setBrushCursorVisible(on) {
+    const cur = $('brush-cursor');
+    if (!cur) return;
+    cur.hidden = !on || !customState.mode;
+    if (!cur.hidden) {
+      cur.classList.toggle('eraser', !!customState.erasing);
+      updateBrushCursorSize();
+    }
+  }
+
+  function startDrawing(mode) {
+    if (!me) return;
+    if (customState.stickerEdit) setStickerEdit(false, false);
+    customState.mode = mode;
+    customState.stroke = null;
+    customState.lastPoint = null;
+    customState.erasing = false;
+    customState.pendingDiscard = null;
+    $('brush-eraser').classList.remove('active');
+    $('draw-mode-label').textContent = mode === 'draw' ? 'Свой дизайн: фон' : mode === 'frame' ? 'Свой дизайн: рамка' : 'Свой дизайн';
+    $('draw-protect-tip').hidden = false;
+    $('draw-protect-tip').textContent = 'Esc — выйти';
+    $('draw-toolbar').hidden = false;
+    $('draw-hit').classList.add('is-drawing');
+    document.body.classList.add('custom-drawing');
+    $('custom-modal').hidden = true;
+    updateBrushSize($('brush-size').value || customState.brushSize || 4);
+    sizeCanvases();
+    setBrushCursorVisible(true);
+  }
+
+  function finishDrawing(reopen) {
+    customState.mode = null;
+    customState.stroke = null;
+    customState.lastPoint = null;
+    $('draw-toolbar').hidden = true;
+    const hit = $('draw-hit');
+    if (hit) hit.classList.remove('is-drawing');
+    document.body.classList.remove('custom-drawing');
+    if (reopen) { $('custom-modal').hidden = false; updateCustomStatus(); }
+  }
+
+  (function bindDrawing() {
+    const hit = $('draw-hit');
+    if (!hit) return;
+    hit.addEventListener('pointerdown', (e) => {
+      if (!customState.mode || !me || customState.mode === 'avatarFrame') return;
+      e.preventDefault();
+      try { hit.setPointerCapture(e.pointerId); } catch (err) {}
+      const p = normPoint(e);
+      customState.stroke = {
+        color: $('brush-color').value || '#ffffff',
+        width: Number(customState.brushSize || ($('brush-size') && $('brush-size').value) || 4),
+        erase: customState.erasing,
+        points: [p]
+      };
+      customState.lastPoint = p;
+      customState.pendingDiscard = null;
+    });
+    hit.addEventListener('pointermove', (e) => {
+      const cur = $('brush-cursor');
+      if (cur && !cur.hidden) {
+        cur.style.left = e.clientX + 'px';
+        cur.style.top = e.clientY + 'px';
+      }
+      if (!customState.stroke) return;
+      const p = normPoint(e);
+      const last = customState.lastPoint;
+      if (last) {
+        const dx = (p[0] - last[0]) * canvasState.w;
+        const dy = (p[1] - last[1]) * canvasState.h;
+        if ((dx * dx + dy * dy) < 2.25) return;
+      }
+      const st = customState.stroke;
+      st.points.push(p);
+      if (last) drawSegment(customState.mode, last, p, st);
+      customState.lastPoint = p;
+      if (st.points.length > 900) finishStroke();
+    });
+    const endStroke = () => finishStroke();
+    hit.addEventListener('pointerup', endStroke);
+    hit.addEventListener('pointercancel', endStroke);
+    hit.addEventListener('pointerleave', (e) => {
+      const cur = $('brush-cursor');
+      if (cur) { cur.style.left = '-9999px'; cur.style.top = '-9999px'; }
+      if (customState.stroke && e.buttons === 0) finishStroke();
+    });
+
+    function finishStroke() {
+      const st = customState.stroke;
+      customState.stroke = null;
+      if (!st || !me || !customState.mode) return;
+      if (st.points.length === 1) st.points.push(st.points[0]);
+      if (st.points.length < 2) return;
+      const arr = me.customization && me.customization[customState.mode];
+      if (!arr) return;
+      arr.push(st);
+      if (arr.length > 260) arr.splice(0, arr.length - 260);
+      customState.pendingDiscard = null;
+      scheduleSave();
+      updateCustomStatus();
+    }
+  })();
+
+  $('btn-customizer').addEventListener('click', () => {
+    if (!me) return;
+    if (customState.stickerEdit) setStickerEdit(false, false);
+    if (customState.mode) finishDrawing(false);
+    $('custom-modal').hidden = false;
+    updateCustomStatus();
+  });
+
+  document.querySelectorAll('#custom-tabs [data-ctab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#custom-tabs [data-ctab]').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('#custom-modal .custom-pane').forEach(p => { p.hidden = p.dataset.cpane !== btn.dataset.ctab; });
+    });
+  });
+
+  $('start-bg-draw').addEventListener('click', () => {
+    $('brush-color').value = $('bg-color').value || '#ffffff';
+    updateBrushSize($('bg-size').value || 4);
+    startDrawing('draw');
+  });
+  if ($('start-avatar-frame')) $('start-avatar-frame').addEventListener('click', () => { openAvatarFrameModal(); });
+
+  function openAvatarFrameModal() {
+    if (!me) { alert('Сначала войдите в профиль.'); return; }
+    if (customState.mode) tryExitDrawing(false);
+    if (customState.stickerEdit) setStickerEdit(false, false);
+    var msg = $('avatar-frame-msg'); if (msg) msg.textContent = '';
+    var bg = $('avatar-frame-bg');
+    if (bg && me) {
+      var av = String(me.avatar || '').trim();
+      if (av) {
+        bg.style.backgroundImage = "url('" + av.replace(/'/g, "%27") + "')";
+        bg.style.backgroundColor = 'transparent';
+      } else {
+        bg.style.backgroundImage = '';
+        bg.style.backgroundColor = (me.bannerColor || me.preferredColor || '#e11d48');
+      }
+    }
+    avatarFrameState.tempStrokes = JSON.parse(JSON.stringify((me.customization && me.customization.frame) || []));
+    avatarFrameState.dirty = false;
+    $('avatar-frame-modal').hidden = false;
+    customState.mode = 'avatarFrame';
+    customState.erasing = false;
+    var be = $('brush-eraser'); if (be) be.classList.remove('active');
+    var afc = $('avatar-frame-color'), bc = $('brush-color');
+    if (afc && bc) bc.value = afc.value || bc.value;
+    var afs = $('avatar-frame-size'), bs = $('brush-size');
+    if (afs && bs) { bs.value = afs.value || bs.value; }
+    var dl = $('draw-mode-label'); if (dl) dl.textContent = 'Украшения аватара';
+    var tip = $('draw-protect-tip'); if (tip) { tip.hidden = false; tip.textContent = 'Esc — выйти · Ctrl+Z · Alt+колёсико · [ ] размер'; }
+    $('draw-toolbar').hidden = false;
+    document.body.classList.add('custom-drawing');
+    updateBrushSize($('brush-size') ? $('brush-size').value : customState.brushSize || 4);
+    setBrushCursorVisible(true);
+    requestAnimationFrame(function() {
+      requestAnimationFrame(function() {
+        initAvatarFrameCanvas();
+        avatarFrameState.drawing = true;
+        var c = $('avatar-frame-canvas'); if (c) c.classList.add('drawing');
+      });
+    });
+  }
+
+  function initAvatarFrameCanvas() {
+    var c = $('avatar-frame-canvas');
+    var ring = $('avatar-frame-ring');
+    var prev = $('avatar-frame-preview');
+    if (!c || !ring || !prev) return;
+    var pr = prev.getBoundingClientRect();
+    var rr = ring.getBoundingClientRect();
+    if (pr.width < 20 || pr.height < 20) { setTimeout(initAvatarFrameCanvas, 120); return; }
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    avatarFrameState.dpr = dpr;
+    avatarFrameState.w = Math.round(pr.width);
+    avatarFrameState.h = Math.round(pr.height);
+    avatarFrameState.cx = (rr.left - pr.left + rr.width / 2);
+    avatarFrameState.cy = (rr.top - pr.top + rr.height / 2);
+    avatarFrameState.r = Math.max(rr.width, rr.height) / 2;
+    c.width = Math.round(avatarFrameState.w * dpr);
+    c.height = Math.round(avatarFrameState.h * dpr);
+    c.style.width = avatarFrameState.w + 'px';
+    c.style.height = avatarFrameState.h + 'px';
+    avatarFrameState.canvas = c;
+    avatarFrameState.ctx = c.getContext('2d');
+    redrawAvatarFrameCanvas();
+  }
+
+  function redrawAvatarFrameCanvas() {
+    var st = avatarFrameState;
+    if (!st.ctx || !st.canvas) return;
+    var ctx = st.ctx;
+    var prev = $('avatar-frame-preview');
+    var ring = $('avatar-frame-ring');
+    if (prev && ring && st.w && st.h) {
+      var pr = prev.getBoundingClientRect();
+      var rr = ring.getBoundingClientRect();
+      if (pr.width > 10 && pr.height > 10 && rr.width > 10 && rr.height > 10) {
+        st.cx = (rr.left - pr.left + rr.width / 2);
+        st.cy = (rr.top - pr.top + rr.height / 2);
+        st.r = Math.max(rr.width, rr.height) / 2;
+      }
+    }
+    if (!st.r || st.r < 5) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, st.canvas.width, st.canvas.height);
+    ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
+    var strokes = st.tempStrokes || (me && me.customization && me.customization.frame) || [];
+    var R = st.r * 1.35;
+    strokes.forEach(function(s) {
+      var pts = s.points || [];
+      if (pts.length < 2) return;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(1, Number(s.width) || 4);
+      ctx.globalCompositeOperation = s.erase ? 'destination-out' : 'source-over';
+      ctx.strokeStyle = s.erase ? '#000' : (s.color || '#ffffff');
+      ctx.beginPath();
+      var p0 = pts[0];
+      ctx.moveTo(st.cx + p0[0] * R, st.cy + p0[1] * R);
+      for (var i = 1; i < pts.length; i++) {
+        var p = pts[i];
+        ctx.lineTo(st.cx + p[0] * R, st.cy + p[1] * R);
+      }
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  function clearLayer(name) {
+    if (!me) return;
+    me.customization[name] = [];
+    if (canvasState.w > 1) drawLayer(name);
+    scheduleSave();
+    updateCustomStatus();
+  }
+  $('clear-bg').addEventListener('click', () => clearLayer('draw'));
+  if ($('clear-frame')) $('clear-frame').addEventListener('click', () => clearLayer('frame'));
+
+
+  $('draw-done').addEventListener('click', () => { finishDrawing(true); scheduleSave(); });
+  $('draw-undo').addEventListener('click', () => undoDrawingStep());
+  $('draw-clear').addEventListener('click', () => {
+    if (!customState.mode) return;
+    clearLayer(customState.mode);
+  });
+  $('brush-eraser').addEventListener('click', () => {
+    customState.erasing = !customState.erasing;
+    $('brush-eraser').classList.toggle('active', customState.erasing);
+    const cur = $('brush-cursor');
+    if (cur) cur.classList.toggle('eraser', customState.erasing);
+  });
+
+  const brushSizeEl2 = $('brush-size');
+  if (brushSizeEl2) {
+    brushSizeEl2.addEventListener('input', (e) => updateBrushSize(e.target.value));
+    brushSizeEl2.addEventListener('change', (e) => updateBrushSize(e.target.value));
+  }
+  document.addEventListener('wheel', (e) => {
+    if (!customState.mode) return;
+    if (!e.altKey) return;
+    e.preventDefault();
+    adjustBrush(e.deltaY < 0 ? 1 : -1);
+  }, { passive: false });
+  document.addEventListener('keydown', (e) => {
+    if (!customState.mode) return;
+    if (customState.mode === 'avatarFrame') {
+      const key = e.key;
+      if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === 'z') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!avatarFrameState.tempStrokes) avatarFrameState.tempStrokes = (me && me.customization && me.customization.frame) ? JSON.parse(JSON.stringify(me.customization.frame)) : [];
+        if (avatarFrameState.tempStrokes.length) {
+          avatarFrameState.tempStrokes.pop();
+          avatarFrameState.dirty = true;
+          redrawAvatarFrameCanvas();
+        }
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && (key.toLowerCase() === 'y')) { e.preventDefault(); return; }
+      if (key === 'Escape') { e.preventDefault(); tryExitDrawing(true); return; }
+      if (e.altKey && (key === 'ArrowUp' || key === 'ArrowDown')) { e.preventDefault(); adjustBrush(key === 'ArrowUp' ? 1 : -1); return; }
+      if (e.altKey && (key === '[' || key === '{')) { e.preventDefault(); adjustBrush(-1); return; }
+      if (e.altKey && (key === ']' || key === '}')) { e.preventDefault(); adjustBrush(1); return; }
+      if (!e.altKey && !e.ctrlKey && !e.metaKey && key === '[') { e.preventDefault(); adjustBrush(-2); return; }
+      if (!e.altKey && !e.ctrlKey && !e.metaKey && key === ']') { e.preventDefault(); adjustBrush(2); return; }
+      return;
+    }
+    const key = e.key;
+    if ((e.ctrlKey || e.metaKey) && (key.toLowerCase() === 'z' || key === 'я' || key === 'Я')) { e.preventDefault(); undoDrawingStep(); return; }
+    if ((e.ctrlKey || e.metaKey) && (key.toLowerCase() === 'y' || key === 'н' || key === 'Н')) { e.preventDefault(); return; }
+    if (key === 'Escape') { e.preventDefault(); tryExitDrawing(true); return; }
+    if (e.altKey && (key === 'ArrowUp' || key === 'ArrowDown')) { e.preventDefault(); adjustBrush(key === 'ArrowUp' ? 1 : -1); return; }
+    if (e.altKey && (key === '[' || key === '{')) { e.preventDefault(); adjustBrush(-1); return; }
+    if (e.altKey && (key === ']' || key === '}')) { e.preventDefault(); adjustBrush(1); return; }
+    if (!e.altKey && !e.ctrlKey && !e.metaKey && key === '[') { e.preventDefault(); adjustBrush(-2); return; }
+    if (!e.altKey && !e.ctrlKey && !e.metaKey && key === ']') { e.preventDefault(); adjustBrush(2); return; }
+  }, true);
+
+  function updateCustomStatus() {
+    const el = $('custom-status');
+    if (!el || !me) return;
+    const c = me.customization || emptyCustomization();
+    const frameCount = (c.frame || []).length;
+    el.textContent = 'Фон: ' + (c.draw || []).length + ' мазков · Рамка (слой): ' + frameCount + ' · Стикеры: ' + (c.stickers || []).length + '/5';
+  }
+
+
+  // --- Avatar frame drawing ---
+  $('avatar-frame-clear').addEventListener('click', function() {
+    if (!me) return;
+    avatarFrameState.tempStrokes = [];
+    avatarFrameState.dirty = true;
+    redrawAvatarFrameCanvas();
+  });
+  var afSave = $('avatar-frame-save');
+  if (afSave) afSave.addEventListener('click', function() {
+    if (!me) return;
+    me.customization.frame = JSON.parse(JSON.stringify(avatarFrameState.tempStrokes || []));
+    avatarFrameState.dirty = false;
+    drawLayer('frame');
+    scheduleSave();
+    updateCustomStatus();
+    tryExitDrawing(true);
+  });
+  var afCancel = $('avatar-frame-cancel');
+  if (afCancel) afCancel.addEventListener('click', function() {
+    tryExitDrawing(true);
+  });
+
+  (function bindAvatarFrameCanvas() {
+    var c = $('avatar-frame-canvas');
+    if (!c) return;
+    c.addEventListener('pointerdown', function(e) {
+      if (!avatarFrameState.drawing || !me) return;
+      e.preventDefault();
+      try { c.setPointerCapture(e.pointerId); } catch (err) {}
+      var rect = c.getBoundingClientRect();
+      var mx = e.clientX - rect.left;
+      var my = e.clientY - rect.top;
+      var st0 = avatarFrameState;
+      var R0 = st0.r * 1.35;
+      if (!R0 || R0 < 1) { R0 = Math.max(1, Math.min(st0.w, st0.h) / 2); }
+      var x = (mx - st0.cx) / R0;
+      var y = (my - st0.cy) / R0;
+      avatarFrameState.stroke = {
+        color: $('brush-color') ? $('brush-color').value : (document.getElementById('avatar-frame-color') && document.getElementById('avatar-frame-color').value) || '#ffffff',
+        width: Number(customState.brushSize) || 4,
+        erase: !!customState.erasing,
+        points: [[x, y]]
+      };
+      avatarFrameState.lastPoint = [x, y];
+    });
+    c.addEventListener('pointermove', function(e) {
+      var cur = $('brush-cursor');
+      if (cur && customState.mode === 'avatarFrame' && !cur.hidden) {
+        cur.style.left = e.clientX + 'px';
+        cur.style.top = e.clientY + 'px';
+      }
+      if (!avatarFrameState.stroke) return;
+      var rect = c.getBoundingClientRect();
+      var mx = e.clientX - rect.left;
+      var my = e.clientY - rect.top;
+      var st0b = avatarFrameState;
+      var Rb = st0b.r * 1.35;
+      if (!Rb || Rb < 1) { Rb = Math.max(1, Math.min(st0b.w, st0b.h) / 2); }
+      var x = (mx - st0b.cx) / Rb;
+      var y = (my - st0b.cy) / Rb;
+      var last = avatarFrameState.lastPoint;
+      if (!last) return;
+      var dx = (x - last[0]) * Rb;
+      var dy = (y - last[1]) * Rb;
+      if (Math.sqrt(dx*dx + dy*dy) < 1.5) return;
+      var st = avatarFrameState.stroke;
+      st.points.push([x, y]);
+      var ctx = avatarFrameState.ctx;
+      if (ctx && avatarFrameState.canvas) {
+        ctx.setTransform(avatarFrameState.dpr, 0, 0, avatarFrameState.dpr, 0, 0);
+        ctx.save();
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(1, Number(st.width) || 4);
+        ctx.globalCompositeOperation = st.erase ? 'destination-out' : 'source-over';
+        ctx.strokeStyle = st.erase ? '#000000' : (st.color || '#ffffff');
+        ctx.beginPath();
+        ctx.moveTo(st0b.cx + last[0] * Rb, st0b.cy + last[1] * Rb);
+        ctx.lineTo(st0b.cx + x * Rb, st0b.cy + y * Rb);
+        ctx.stroke();
+        ctx.restore();
+      }
+      avatarFrameState.lastPoint = [x, y];
+    });
+    function endAvatarStroke() {
+      var st = avatarFrameState.stroke;
+      avatarFrameState.stroke = null;
+      if (!st || !me) return;
+      if (st.points.length < 2) return;
+      if (!avatarFrameState.tempStrokes) avatarFrameState.tempStrokes = [];
+      avatarFrameState.tempStrokes.push(st);
+      if (avatarFrameState.tempStrokes.length > 260) avatarFrameState.tempStrokes.splice(0, avatarFrameState.tempStrokes.length - 260);
+      avatarFrameState.dirty = true;
+      redrawAvatarFrameCanvas();
+    }
+    c.addEventListener('pointerup', endAvatarStroke);
+    c.addEventListener('pointercancel', endAvatarStroke);
+    c.addEventListener('pointerleave', function(e) {
+      if (avatarFrameState.stroke && e.buttons === 0) endAvatarStroke();
+    });
+  })();
+
+  /* ---------- stickers ---------- */
+  function stickerBackground(st) {
+    const c = st.crop || { x: 0, y: 0, w: 1, h: 1 };
+    const cw = clampNum(Number(c.w) || 1, 0.01, 1);
+    const ch = clampNum(Number(c.h) || 1, 0.01, 1);
+    const px = cw >= 0.999 ? 0 : (-(Number(c.x) || 0) / (1 - cw)) * 100;
+    const py = ch >= 0.999 ? 0 : (-(Number(c.y) || 0) / (1 - ch)) * 100;
+    return { size: (100 / cw) + '% ' + (100 / ch) + '%', pos: px + '% ' + py + '%' };
+  }
+
+  function applyStickerStyle(el, st) {
+    el.style.left = (st.x * 100) + '%';
+    el.style.top = (st.y * 100) + '%';
+    el.style.width = (st.w * 100) + '%';
+    el.style.height = (st.h * 100) + '%';
+    el.style.transform = 'rotate(' + (st.rot || 0) + 'deg)';
+    el.style.opacity = (st.opacity != null ? st.opacity : 1);
+    const img = el.querySelector('.sticker-img');
+    if (img) {
+      img.style.backgroundImage = 'url("' + String(st.url).replace(/"/g, '%22') + '")';
+      const bg = stickerBackground(st);
+      img.style.backgroundSize = bg.size;
+      img.style.backgroundPosition = bg.pos;
+    }
+  }
+
+  function selectSticker(id) {
+    customState.selected = id;
+    document.querySelectorAll('#custom-stickers .custom-sticker').forEach(el => {
+      el.classList.toggle('selected', el.dataset.id === id);
+    });
+  }
+
+  function buildSticker(st) {
+    const el = document.createElement('div');
+    el.className = 'custom-sticker';
+    el.dataset.id = st.id;
+    const img = document.createElement('div');
+    img.className = 'sticker-img';
+    el.appendChild(img);
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'sticker-del';
+    del.title = 'Удалить стикер';
+    del.textContent = '×';
+    const res = document.createElement('button');
+    res.type = 'button';
+    res.className = 'sticker-resize';
+    res.title = 'Изменить размер';
+    el.appendChild(del);
+    el.appendChild(res);
+    applyStickerStyle(el, st);
+
+    del.addEventListener('pointerdown', (e) => e.stopPropagation());
+    del.addEventListener('click', (e) => {
+      e.stopPropagation();
+      me.customization.stickers = me.customization.stickers.filter(s => s.id !== st.id);
+      renderCustomization();
+      scheduleSave();
+      updateCustomStatus();
+    });
+
+    let drag = null;
+    el.addEventListener('pointerdown', (e) => {
+      if (!customState.stickerEdit) return;
+      if (e.target === del || e.target === res) return;
+      e.preventDefault();
+      e.stopPropagation();
+      selectSticker(st.id);
+      drag = { x: e.clientX, y: e.clientY, ox: st.x, oy: st.y };
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      el.classList.add('dragging');
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const rect = $('custom-wrap').getBoundingClientRect();
+      st.x = drag.ox + (e.clientX - drag.x) / Math.max(1, rect.width);
+      st.y = drag.oy + (e.clientY - drag.y) / Math.max(1, rect.height);
+      el.style.left = (st.x * 100) + '%';
+      el.style.top = (st.y * 100) + '%';
+    });
+    const endDrag = () => {
+      if (!drag) return;
+      drag = null;
+      el.classList.remove('dragging');
+      scheduleSave();
+    };
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
+
+    let resize = null;
+    res.addEventListener('pointerdown', (e) => {
+      if (!customState.stickerEdit) return;
+      e.preventDefault();
+      e.stopPropagation();
+      selectSticker(st.id);
+      resize = {
+        x: e.clientX, y: e.clientY, w: el.offsetWidth, h: el.offsetHeight,
+        sx: st.w, sy: st.h, ar: el.offsetWidth / Math.max(1, el.offsetHeight)
+      };
+      try { res.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    res.addEventListener('pointermove', (e) => {
+      if (!resize) return;
+      const rect = $('custom-wrap').getBoundingClientRect();
+      const nextW = Math.max(24, resize.w + (e.clientX - resize.x));
+      const nextH = nextW / Math.max(0.05, resize.ar);
+      st.w = clampNum(nextW / Math.max(1, rect.width), 0.02, 1.5);
+      st.h = clampNum(nextH / Math.max(1, rect.height), 0.02, 1.5);
+      applyStickerStyle(el, st);
+    });
+    const endResize = () => {
+      if (!resize) return;
+      resize = null;
+      scheduleSave();
+    };
+    res.addEventListener('pointerup', endResize);
+    res.addEventListener('pointercancel', endResize);
+
+    el.addEventListener('wheel', (e) => {
+      if (!customState.stickerEdit) return;
+      e.preventDefault();
+      st.rot = clampNum((st.rot || 0) + (e.deltaY > 0 ? 5 : -5), -180, 180);
+      applyStickerStyle(el, st);
+      clearTimeout(el._rotTimer);
+      el._rotTimer = setTimeout(scheduleSave, 350);
+    }, { passive: false });
+
+    return el;
+  }
+
+  function renderStickers() {
+    const box = $('custom-stickers');
+    if (!box) return;
+    box.innerHTML = '';
+    if (!me || !me.customization) return;
+    me.customization.stickers.forEach(st => box.appendChild(buildSticker(st)));
+    if (customState.selected && !me.customization.stickers.some(s => s.id === customState.selected)) {
+      customState.selected = null;
+    }
+    renderStickerList();
+  }
+
+  function renderStickerList() {
+    const list = $('sticker-list');
+    if (!list) return;
+    list.innerHTML = '';
+    const stickers = (me && me.customization) ? me.customization.stickers : [];
+    if (!stickers.length) {
+      const empty = document.createElement('div');
+      empty.className = 'sticker-list-empty';
+      empty.textContent = 'Стикеров пока нет';
+      list.appendChild(empty);
+      return;
+    }
+    stickers.forEach(st => {
+      const row = document.createElement('div');
+      row.className = 'sticker-list-item';
+      const img = document.createElement('img');
+      img.alt = '';
+      img.src = st.url;
+      const name = document.createElement('span');
+      name.textContent = st.name || 'sticker';
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Удалить';
+      remove.addEventListener('click', () => {
+        me.customization.stickers = me.customization.stickers.filter(s => s.id !== st.id);
+        renderCustomization();
+        scheduleSave();
+        updateCustomStatus();
+      });
+      row.appendChild(img);
+      row.appendChild(name);
+      row.appendChild(remove);
+      list.appendChild(row);
+    });
+  }
+
+  function renderCustomization() {
+    if (!me) return;
+    renderStickers();
+    updateCustomStatus();
+    requestAnimationFrame(() => requestAnimationFrame(sizeCanvases));
+  }
+
+  function setStickerEdit(on, reopen) {
+    customState.stickerEdit = !!on;
+    $('custom-wrap').classList.toggle('sticker-edit', customState.stickerEdit);
+    $('sticker-edit-bar').hidden = !customState.stickerEdit;
+    $('toggle-sticker-edit').textContent = customState.stickerEdit ? 'Закончить размещение' : 'Разместить на профиле';
+    if (customState.stickerEdit) {
+      if (customState.mode) finishDrawing(false);
+      $('custom-modal').hidden = true;
+      selectSticker(customState.selected);
+    } else if (reopen) {
+      $('custom-modal').hidden = false;
+    }
+  }
+
+  $('toggle-sticker-edit').addEventListener('click', () => {
+    setStickerEdit(!customState.stickerEdit, true);
+    if (customState.stickerEdit) scheduleSave();
+  });
+  $('sticker-edit-done').addEventListener('click', () => { setStickerEdit(false, true); scheduleSave(); });
+  $('add-sticker').addEventListener('click', () => {
+    if (!me) return;
+    if ((me.customization && me.customization.stickers ? me.customization.stickers.length : 0) >= MAX_STICKERS) {
+      alert('Максимум ' + MAX_STICKERS + ' стикеров.');
+      return;
+    }
+    var msg = $('sticker-msg'); if (msg) msg.textContent = '';
+    var urlEl = $('sticker-url'); if (urlEl) urlEl.value = '';
+    var cs = $('crop-stage'); if (cs) cs.hidden = true;
+    var ct = $('crop-tools'); if (ct) ct.hidden = true;
+    var ci = $('crop-img'); if (ci) ci.src = '';
+    cropState.src = '';
+    cropState.nw = 0;
+    cropState.nh = 0;
+    var sa = $('sticker-add'); if (sa) sa.disabled = true;
+    $('sticker-modal').hidden = false;
+  });
+
+  $('clear-stickers').addEventListener('click', () => {
+    if (!me || !me.customization.stickers.length) return;
+    if (!confirm('Удалить все стикеры?')) return;
+    me.customization.stickers = [];
+    renderCustomization();
+    scheduleSave();
+  });
+
+  /* ---------- sticker crop ---------- */
+  function cropAspect() {
+    const active = document.querySelector('#crop-aspects .filter-chip.active');
+    return active ? Number(active.dataset.cropAspect) || 1 : 1;
+  }
+
+  function cropClamp() {
+    const dispW = cropState.nw * cropState.scale;
+    const dispH = cropState.nh * cropState.scale;
+    cropState.ox = Math.min(0, Math.max(cropState.fw - dispW, cropState.ox));
+    cropState.oy = Math.min(0, Math.max(cropState.fh - dispH, cropState.oy));
+  }
+
+  function cropLayout() {
+    const frame = $('crop-frame');
+    if (!frame || !cropState.nw) return;
+    cropState.aspect = cropAspect();
+    const maxW = Math.min(430, Math.max(180, $('crop-stage').clientWidth - 30));
+    const maxH = 320;
+    if (cropState.aspect >= maxW / maxH) {
+      cropState.fw = maxW;
+      cropState.fh = Math.round(maxW / cropState.aspect);
+    } else {
+      cropState.fh = maxH;
+      cropState.fw = Math.round(maxH * cropState.aspect);
+    }
+    frame.style.width = cropState.fw + 'px';
+    frame.style.height = cropState.fh + 'px';
+    cropState.base = Math.max(cropState.fw / cropState.nw, cropState.fh / cropState.nh);
+    cropState.scale = cropState.base * cropState.zoom;
+    const dispW = cropState.nw * cropState.scale;
+    const dispH = cropState.nh * cropState.scale;
+    cropState.ox = (cropState.fw - dispW) / 2;
+    cropState.oy = (cropState.fh - dispH) / 2;
+    cropClamp();
+    applyCropTransform();
+  }
+
+  function applyCropTransform() {
+    const img = $('crop-img');
+    if (!img) return;
+    img.style.width = Math.round(cropState.nw * cropState.scale) + 'px';
+    img.style.height = Math.round(cropState.nh * cropState.scale) + 'px';
+    img.style.left = Math.round(cropState.ox) + 'px';
+    img.style.top = Math.round(cropState.oy) + 'px';
+  }
+
+  function openCrop(src, name) {
+    cropState.src = src;
+    cropState.name = name || 'sticker';
+    cropState.zoom = 1;
+    cropState.nw = 0;
+    cropState.nh = 0;
+    $('crop-zoom').value = 1;
+    $('sticker-msg').textContent = '';
+    $('sticker-add').disabled = true;
+    $('crop-stage').hidden = false;
+    $('crop-tools').hidden = false;
+    $('sticker-modal').hidden = false;
+    const img = $('crop-img');
+    img.onload = () => {
+      cropState.nw = img.naturalWidth || 1;
+      cropState.nh = img.naturalHeight || 1;
+      cropLayout();
+      $('sticker-add').disabled = false;
+    };
+    img.onerror = () => {
+      $('sticker-msg').textContent = 'Не удалось открыть картинку';
+      $('sticker-add').disabled = true;
+    };
+    img.src = src;
+  }
+
+  $('sticker-file').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!/^image\/(png|gif|jpeg|webp)$/.test(file.type)) {
+      $('sticker-msg').textContent = 'Нужен PNG, GIF, JPEG или WebP';
+      return;
+    }
+    try {
+      $('sticker-msg').textContent = 'Загружаем…';
+      const url = await uploadFile(file);
+      openCrop(url, file.name);
+    } catch (err) {
+      $('sticker-msg').textContent = err.message;
+    }
+  });
+
+  $('sticker-url-load').addEventListener('click', async () => {
+    const url = $('sticker-url').value.trim();
+    if (!/^https?:\/\//i.test(url)) { $('sticker-msg').textContent = 'Вставь ссылку http(s)'; return; }
+    const btn = $('sticker-url-load');
+    btn.disabled = true;
+    $('sticker-msg').textContent = 'Скачиваем картинку…';
+    const { ok, data } = await api('POST', '/api/media/fetch-image', { url });
+    btn.disabled = false;
+    if (!ok || !data.ok) {
+      $('sticker-msg').textContent = (data && data.error) || 'Не удалось скачать картинку';
+      return;
+    }
+    $('sticker-msg').textContent = '';
+    openCrop(data.url, 'sticker');
+  });
+
+  document.querySelectorAll('#crop-aspects [data-crop-aspect]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#crop-aspects .filter-chip').forEach(b => b.classList.toggle('active', b === btn));
+      cropState.zoom = 1;
+      $('crop-zoom').value = 1;
+      cropLayout();
+    });
+  });
+
+  $('crop-zoom').addEventListener('input', () => {
+    if (!cropState.nw) return;
+    const oldScale = cropState.scale || 1;
+    cropState.zoom = Number($('crop-zoom').value) || 1;
+    cropState.scale = cropState.base * cropState.zoom;
+    const cx = (cropState.fw / 2 - cropState.ox) / oldScale;
+    const cy = (cropState.fh / 2 - cropState.oy) / oldScale;
+    cropState.ox = cropState.fw / 2 - cx * cropState.scale;
+    cropState.oy = cropState.fh / 2 - cy * cropState.scale;
+    cropClamp();
+    applyCropTransform();
+  });
+
+  (function bindCropDrag() {
+    const frame = $('crop-frame');
+    if (!frame) return;
+    frame.addEventListener('pointerdown', (e) => {
+      if (!cropState.nw) return;
+      e.preventDefault();
+      cropState.drag = { x: e.clientX, y: e.clientY, ox: cropState.ox, oy: cropState.oy };
+      frame.classList.add('dragging');
+      try { frame.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    frame.addEventListener('pointermove', (e) => {
+      if (!cropState.drag) return;
+      cropState.ox = cropState.drag.ox + (e.clientX - cropState.drag.x);
+      cropState.oy = cropState.drag.oy + (e.clientY - cropState.drag.y);
+      cropClamp();
+      applyCropTransform();
+    });
+    const end = () => { cropState.drag = null; frame.classList.remove('dragging'); };
+    frame.addEventListener('pointerup', end);
+    frame.addEventListener('pointercancel', end);
+  })();
+
+  $('sticker-add').addEventListener('click', () => {
+    if (!me || !cropState.src || !cropState.nw) return;
+    const dispW = cropState.nw * cropState.scale;
+    const dispH = cropState.nh * cropState.scale;
+    let cx = (-cropState.ox) / dispW;
+    let cy = (-cropState.oy) / dispH;
+    let cw = cropState.fw / dispW;
+    let ch = cropState.fh / dispH;
+    const ar = Math.max(0.05, (cw * cropState.nw) / Math.max(1, ch * cropState.nh));
+    const wrap = $('custom-wrap').getBoundingClientRect();
+    const maxPxW = Math.min(220, Math.max(90, wrap.width * 0.28));
+    const w = Math.max(0.04, maxPxW / Math.max(1, wrap.width));
+    const h = Math.max(0.03, (maxPxW / ar) / Math.max(1, wrap.height));
+    const sticker = {
+      id: 'sticker_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      url: cropState.src,
+      name: cropState.name || 'sticker',
+      x: 0.36, y: 0.18,
+      w: w, h: h, rot: 0, opacity: 1, ar: ar,
+      crop: { x: cx, y: cy, w: cw, h: ch }
+    };
+    me.customization.stickers.push(sticker);
+    me.customization.stickers = me.customization.stickers.slice(-24);
+    $('sticker-modal').hidden = true;
+    $('sticker-url').value = '';
+    renderCustomization();
+    updateCustomStatus();
+    scheduleSave();
+    setStickerEdit(true, false);
+    selectSticker(sticker.id);
+    $('sticker-msg').textContent = '';
+  });
+
+  window.addEventListener('resize', () => {
+    if (!$('view-profile').hidden) sizeCanvases();
+  });
+  if (window.ResizeObserver) {
+    var obsTarget = document.querySelector('#custom-wrap article.profile-card') || $('custom-wrap');
+    new ResizeObserver(function() {
+      if (!$('view-profile').hidden) sizeCanvases();
+    }).observe(obsTarget);
+  }
+
+  /* ================= MEDIA SEARCH ================= */
+  function openPicker(mode) {
+    if (!me) return;
+    pickerMode = mode;
+    pickerCat = activeCat;
+    if (pickerCat === 'music') {
+      musicType = 'track';
+      document.querySelectorAll('#music-filters .filter-chip').forEach(b => b.classList.toggle('active', b.dataset.mtype === 'track'));
+    }
+    if (pickerCat === 'video') {
+      videoType = 'all';
+      document.querySelectorAll('#video-filters .filter-chip').forEach(b => b.classList.toggle('active', b.dataset.vtype === 'all'));
+    }
+    const cat = CATEGORIES[pickerCat];
+    const titles = { favorite: cat.favorite, favorites: cat.favorites, wishlist: cat.wishlist };
+    $('game-modal-title').textContent = titles[mode] || cat.addHint;
+    $('game-search').value = '';
+    $('game-search').placeholder = cat.searchHint;
+    $('music-filters').hidden = pickerCat !== 'music';
+    $('video-filters').hidden = pickerCat !== 'video';
+    $('search-note').innerHTML = cat.note;
+    $('game-results').innerHTML = '<div class="search-empty">Начни вводить: ' + escapeHtml(cat.searchHint.replace('…', '')) + '</div>';
+    lastResults = [];
+    lastSearch = '';
+    searchSeq++;
+    $('game-modal').hidden = false;
+    setTimeout(() => $('game-search').focus(), 30);
+  }
+
+  function isAlreadyAdded(item) {
+    if (!me || !item) return false;
+    const collection = me.widgets[pickerCat];
+    if (!collection) return false;
+    const id = String(item.id || '');
+    if (pickerMode === 'favorite') return !!(collection.favorite && String(collection.favorite.id) === id);
+    if (pickerMode === 'favorites') return (collection.favorites || []).some(g => String(g.id) === id);
+    if (pickerMode === 'wishlist') return (collection.wishlist || []).some(g => String(g.id) === id);
+    return false;
+  }
+
+  function renderSearchResults(items) {
+    lastResults = Array.isArray(items) ? items.slice() : [];
+    const filtered = pickerCat === 'video' && videoType !== 'all'
+      ? lastResults.filter(item => item.type === videoType)
+      : lastResults;
+    const box = $('game-results');
+    if (!filtered.length) {
+      box.innerHTML = '<div class="search-empty">Ничего не найдено</div>';
+      return;
+    }
+    const square = !!(CATEGORIES[pickerCat] && CATEGORIES[pickerCat].square);
+    box.innerHTML = filtered.map((item, i) => {
+      const cover = coverUrl(item);
+      const name = escapeHtml(item.name || '');
+      const subtitle = escapeHtml(itemSubtitle(item) || '—');
+      const added = isAlreadyAdded(item);
+      return '<div class="search-card">' +
+        '<div class="cover' + (square ? ' square' : '') + '">' + (cover ? '<img src="' + cover + '" alt="' + name + '" loading="lazy">' : '<div class="noimg">' + name + '</div>') + '</div>' +
+        '<div class="info"><div class="name">' + name + '</div><div class="year">' + subtitle + '</div>' +
+        '<button class="add' + (added ? ' added' : '') + '" type="button" data-pick="' + i + '"' + (added ? ' disabled' : '') + '>' + (added ? 'Добавлено' : 'Добавить') + '</button></div>' +
+        '</div>';
+    }).join('');
+    box.querySelectorAll('[data-pick]').forEach(btn => {
+      btn.addEventListener('click', () => addItem(filtered[Number(btn.dataset.pick)]));
+    });
+  }
+
+  function addItem(item) {
+    if (!me || !item) return;
+    const collection = me.widgets[pickerCat];
+    if (!collection) return;
+    const clean = {
+      id: item.id || item.name,
+      name: item.name || '',
+      cover: item.cover || '',
+      subtitle: item.subtitle || '',
+      year: item.year || item.releaseDate || '',
+      releaseDate: item.releaseDate || item.year || '',
+      source: item.source || '',
+      type: item.type || '',
+      url: item.url || ''
+    };
+    if (pickerMode === 'favorite') {
+      collection.favorite = clean;
+      $('game-modal').hidden = true;
+    } else if (pickerMode === 'favorites') {
+      if ((collection.favorites || []).length >= 20) {
+        setSaveError('Максимум 20 любимых');
+        return;
+      }
+      if (!isAlreadyAdded(clean)) collection.favorites.push(clean);
+    } else if (pickerMode === 'wishlist') {
+      if ((collection.wishlist || []).length >= 100) {
+        setSaveError('Максимум 100 в вишлисте');
+        return;
+      }
+      if (!isAlreadyAdded(clean)) collection.wishlist.push(clean);
+    }
+    renderWidgets();
+    saveNow();
+    if (pickerMode !== 'favorite') renderSearchResults(lastResults);
+  }
+
+  async function runSearch(q) {
+    lastSearch = q;
+    const seq = ++searchSeq;
+    const box = $('game-results');
+    const sourceLabel = pickerCat === 'games' ? 'IGDB' : pickerCat === 'music' ? 'Deezer' : 'IMDb и AniList';
+    box.innerHTML = '<div class="search-empty">Ищем в ' + sourceLabel + '…</div>';
+    let path;
+    if (pickerCat === 'games') {
+      path = '/api/library/search?q=' + encodeURIComponent(q) + '&limit=24';
+    } else if (pickerCat === 'music') {
+      path = '/api/media/search?kind=music&type=' + encodeURIComponent(musicType) + '&q=' + encodeURIComponent(q) + '&limit=24';
+    } else {
+      path = '/api/media/search?kind=video&q=' + encodeURIComponent(q) + '&limit=32';
+    }
+    const { ok, data } = await api('GET', path);
+    if (seq !== searchSeq) return;
+    if (!ok || !data.ok) {
+      box.innerHTML = '<div class="search-empty">Ошибка поиска</div>';
+      return;
+    }
+    renderSearchResults(data.items || data.games || []);
+  }
+
+  document.querySelectorAll('#music-filters [data-mtype]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      musicType = btn.dataset.mtype;
+      document.querySelectorAll('#music-filters .filter-chip').forEach(b => b.classList.toggle('active', b === btn));
+      if (lastSearch) runSearch(lastSearch);
+    });
+  });
+
+  document.querySelectorAll('#video-filters [data-vtype]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      videoType = btn.dataset.vtype;
+      document.querySelectorAll('#video-filters .filter-chip').forEach(b => b.classList.toggle('active', b === btn));
+      if (lastResults.length) renderSearchResults(lastResults);
+    });
+  });
+
+  $('game-search').addEventListener('input', (e) => {
+    const q = e.target.value.trim();
+    clearTimeout(searchTimer);
+    if (!q) {
+      searchSeq++;
+      lastResults = [];
+      $('game-results').innerHTML = '<div class="search-empty">Начни вводить: ' + escapeHtml((CATEGORIES[pickerCat] || CATEGORIES.games).searchHint.replace('…', '')) + '</div>';
+      return;
+    }
+    searchTimer = setTimeout(() => runSearch(q), 350);
+  });
+  $('game-search').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      clearTimeout(searchTimer);
+      const q = e.target.value.trim();
+      if (q) runSearch(q);
+    }
+  });
+  $('game-search-btn').addEventListener('click', () => {
+    const q = $('game-search').value.trim();
+    if (q) runSearch(q);
+  });
+
+  /* ================= INIT ================= */
+  (async function init() {
+    if (location.protocol === 'file:') {
+      $('origin-warning').hidden = false;
+    }
+    if (AUTH_IS_ITOGI) $('itogi-invite').hidden = false;
+    const { ok, data, network } = await api('GET', '/api/auth/me');
+    if (network) $('origin-warning').hidden = false;
+    if (ok && data.authenticated && data.user) { enterProfile(data.user); return; }
+    show('view-auth');
+    if (AUTH_PARAMS.get('register') === '1') showAuthTab('register');
+  })();
+
+  window.addEventListener('resize', () => {
+    if (!$('color-modal').hidden) positionMarkers();
+  });
+
+  bindSvDrag();
+  bindHueDrag();
+  bindRgbInputs();
+</script>
+</body>
+</html>

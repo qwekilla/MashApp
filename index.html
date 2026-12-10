@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0c10">
+  <title>MashApp / mainpage</title>
+  <script>
+    (async function () {
+      if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
+        const data = await res.json();
+        if (!data || !data.authenticated) location.replace('authorize.html');
+      } catch (_) { /* сервер недоступен — не блокируем страницу */ }
+    })();
+  </script>
+  <style>
+    :root { color-scheme: dark; --bg:#0b0c10; --panel:#14151b; --panel2:#1a1b23; --panel3:#20222c; --border:#292c38; --muted:#a1a1b2; --text:#f5f5f7; --accent:#e11d48; }
+    * { box-sizing:border-box; }
+    html, body { width:100%; height:100%; margin:0; }
+    body { min-height:100%; background:radial-gradient(ellipse at 50% 0%, #20202c 0%, var(--bg) 62%); color:var(--text); font-family:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    #home { min-height:100%; display:flex; align-items:center; justify-content:center; padding:96px 20px 40px; }
+    .home-inner { width:min(940px,100%); text-align:center; }
+    .topbar-wrap { display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:24px; }
+    .brand { display:inline-flex; align-items:center; gap:8px; font-weight:800; letter-spacing:-.02em; text-decoration:none; color:var(--text); }
+    .brand-dot { width:10px; height:10px; border-radius:50%; background:var(--accent); box-shadow:0 0 14px var(--accent); }
+    .topbar-sep { font-size:10px; color:var(--muted); margin:0 6px; }
+    .beta-badge { font-size:9px; font-weight:800; color:#fb7185; margin-left:4px; letter-spacing:.02em; }
+    .eyebrow { color:#fb7185; font-size:12px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; }
+    h1 { margin:14px 0 10px; font-size:clamp(32px,6vw,58px); line-height:1.05; letter-spacing:-.045em; }
+    .subtitle { margin:0 auto 38px; max-width:560px; color:var(--muted); font-size:15px; line-height:1.65; }
+    .cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; text-align:left; }
+    .cards .site-card { min-height:230px; }
+    .cards .site-card > .open-btn { margin-top:auto; }
+    .cards .site-card > .soon-label { margin-top:auto; display:block; width:100%; padding:12px 16px; border-radius:10px; background:var(--accent); color:white; font:700 14px inherit; text-align:center; box-sizing:border-box; }
+    @media(max-width:900px) { .cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    .site-card { min-height:230px; padding:26px; display:flex; flex-direction:column; align-items:flex-start; border:1px solid var(--border); border-radius:20px; background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018)); box-shadow:0 18px 55px rgba(0,0,0,.24); transition:transform .2s ease,border-color .2s ease,background .2s ease; }
+    .site-card:hover { transform:translateY(-4px); border-color:#55596c; background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.025)); }
+    .site-icon { width:48px; height:48px; display:grid; place-items:center; border-radius:14px; background:rgba(225,29,72,.14); font-size:24px; }
+    .site-card h2 { margin:20px 0 8px; font-size:21px; }
+    .site-card p { margin:0 0 24px; color:var(--muted); font-size:13px; line-height:1.55; }
+    .open-btn { margin-top:auto; width:100%; padding:12px 16px; border:0; border-radius:10px; background:var(--accent); color:white; font:700 14px inherit; cursor:pointer; transition:background .15s ease,transform .15s ease; }
+    .open-btn:hover { background:#be123c; transform:translateY(-1px); }
+    .footer { margin-top:26px; color:#686b7a; font-size:11px; }
+    #app { display:none; position:fixed; inset:0; background:var(--bg); }
+    #app.active { display:flex; flex-direction:column; }
+    .appbar { position:static; z-index:9999; flex:0 0 auto; width:100%; box-sizing:border-box; display:flex; align-items:center; justify-content:flex-start; gap:8px; padding:8px 12px; background:var(--panel); border-bottom:1px solid var(--border); }
+    .appbar button { padding:9px 13px; border:1px solid rgba(255,255,255,.2); border-radius:9px; background:rgba(15,16,22,.88); color:#fff; font:600 12px inherit; cursor:pointer; backdrop-filter:blur(10px); }
+    .appbar button:hover { background:#292c38; }
+    .app-tab-btn { border-radius:999px !important; padding:9px 18px !important; font-weight:700; background:rgba(15,16,22,.95) !important; }
+    .app-tab-btn.active { background:var(--accent) !important; border-color:var(--accent) !important; }
+    #site-frame { display:block; width:100%; flex:1 1 auto; height:auto; min-height:0; border:0; background:transparent; }
+    @media(max-width:650px) { .cards { grid-template-columns:1fr; } .site-card { min-height:200px; } .subtitle { margin-bottom:26px; } }
+    /* Updates feed */
+    .updates-window { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; margin-top:18px; text-align:left; }
+    .updates-col { background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018)); border:1px solid var(--border); border-radius:20px; padding:16px; }
+    .updates-title { font-size:16px; font-weight:800; margin:0 0 10px; }
+    .updates-feed { max-height:340px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:4px; }
+    .upd-day { margin:6px 0 2px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+    .upd { border:1px solid var(--border); border-radius:12px; padding:10px 12px; background:rgba(255,255,255,.02); }
+    .upd-head { display:flex; align-items:center; gap:8px; margin-bottom:4px; }
+    .upd-type { font-size:10px; font-weight:800; padding:2px 8px; border-radius:999px; }
+    .upd-type.major { background:#e11d48; color:#fff; }
+    .upd-type.minor { background:rgba(255,255,255,.12); color:var(--text); }
+    .upd-title { font-size:13px; font-weight:700; }
+    .upd-desc { font-size:12px; color:var(--muted); line-height:1.5; }
+    .upd-time { font-size:10px; color:var(--muted); margin-top:4px; }
+    @media(max-width:900px) { .updates-window { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar" style="position:fixed; top:0; left:0; right:0; z-index:9999; background:var(--panel); border-bottom:1px solid var(--border); padding:8px 12px;">
+    <div style="display:flex; align-items:center; gap:8px; width:100%;">
+      <span class="brand"><span class="brand-dot"></span>MashApp</span>
+      <span class="topbar-sep">/</span>
+      <span class="muted tiny" id="topbar-title">mainpage <span class="beta-badge">βeta</span></span>
+      <button type="button" id="profile-tab-btn" class="app-tab-btn" onclick="location.href='authorize.html'" style="margin-left:auto; padding:9px 13px; font-size:12px; font-weight:600; background:rgba(255,255,255,.12); border:1px solid var(--border); border-radius:9px; color:#fff; cursor:pointer;">Профиль</button>
+      <button class="tiny-btn" onclick="doLogout()" style="background:rgba(255,255,255,.12); border:1px solid var(--border); border-radius:20px; padding:6px 12px; color:var(--muted); font-size:10px; font-weight:700; cursor:pointer;">Выйти</button>
+    </div>
+  </header>
+
+  <main id="home">
+    <div class="home-inner">
+      <div class="eyebrow">Мэшапная братва</div>
+      <h1>ПРЕДСТАВЛЯЮТ</h1>
+      <p class="subtitle">MashApp - универсальная платформа для кастомизации профиля, тир-листов, итогов года и случайного выбора. Создавайте уникальный дизайн, коллекционируйте игры, добавляйте стикеры и получайте достижения.</p>
+      <section class="cards" aria-label="Доступные сайты">
+        <article class="site-card">
+          <div class="site-icon" aria-hidden="true"><img src="logos/itogi_beta.jpg" alt="Итоги года" style="width:100%; height:100%; object-fit:cover; border-radius:8px;"></div>
+          <h2>Итоги года</h2>
+          <p>Таблицы итогов, номинации и регистрация на 2026.</p>
+          <button class="open-btn" type="button" onclick="location.href='itogi_beta.html'">Итоги 19.12.2026 · регистрация</button>
+        </article>
+        <article class="site-card">
+          <div class="site-icon" aria-hidden="true"><img src="logos/mashup_beta.jpg" alt="Мэшапики" style="width:100%; height:100%; object-fit:cover; border-radius:8px;"></div>
+          <h2>Мэшапики</h2>
+          <p>Конструктор тир-листов: карточки, ранги и плейлисты.</p>
+          <button class="open-btn" type="button" onclick="location.href='mashup_beta.html'">Перейти на сайт</button>
+        </article>
+        <article class="site-card">
+          <div class="site-icon" aria-hidden="true"><img src="logos/fortune_beta.jpg" alt="Колесо Фортуны" style="width:100%; height:100%; object-fit:cover; border-radius:8px;"></div>
+          <h2>Колесо Фортуны</h2>
+          <p>Колесо Фортуны: случайный выбор, рандом и хаос. Скоро.</p>
+          <span class="soon-label">Однажды</span>
+        </article>
+      </section>
+      <section class="updates-window" aria-label="Новости обновлений">
+        <div class="updates-col">
+          <h3 class="updates-title">Итоги года</h3>
+          <div class="updates-feed" id="updates-itogi"></div>
+        </div>
+        <div class="updates-col">
+          <h3 class="updates-title">Мэшапики</h3>
+          <div class="updates-feed" id="updates-mashup"></div>
+        </div>
+        <div class="updates-col">
+          <h3 class="updates-title">Колесо Фортуны</h3>
+          <div class="updates-feed" id="updates-wheel"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <section id="app" aria-label="Открытый сайт">
+    <iframe id="site-frame" title="Открытый сайт" allow="clipboard-read; clipboard-write" loading="eager"></iframe>
+  </section>
+
+  <script>
+    const UPDATES_SEED = [
+      // site: 'mashup' | 'itogi' | 'wheel'; type: 'Major Update' | 'Minor Update'; latest-first
+      { site:'mashup', type:'Minor Update', date:'2026-12-02', title:'Описание библиотеки', desc:'В «Библиотеке игр» добавлено «Данные взяты с IGDB» + ссылка.' },
+      { site:'mashup', type:'Major Update', date:'2026-12-02', title:'IGDB API', desc:'Подключён IGDB v4 (Twitch OAuth): свежий поиск, фильтры Год/Жанр/Платформа одновременно, popular‑2008, только игры без DLC, обложки IGDB.' },
+      { site:'mashup', type:'Major Update', date:'2026-12-02', title:'Фильтры библиотеки', desc:'Год (1996+), Жанр, Платформа; мгновенное применение без подтверждения; поиск с нуля по источнику, не по популярному списку.' },
+      { site:'mashup', type:'Minor Update', date:'2026-12-02', title:'Только игры', desc:'В библиотеку добавляются только игры; DLC и дополнительный контент не добавляются.' },
+      { site:'mashup', type:'Minor Update', date:'2026-12-02', title:'Infinite scroll', desc:'Скролл вниз в библиотеке подгружает следующие игры.' },
+      { site:'mashup', type:'Minor Update', date:'2026-12-02', title:'«Добавить игру»', desc:'«Добавить фото» удалено; добавление через игровую библиотеку.' },
+      { site:'mashup', type:'Minor Update', date:'2026-12-02', title:'Платформы', desc:'Sega и Atari убраны из платформ.' },
+      { site:'mashup', type:'Minor Update', date:'2026-12-02', title:'Сохранить HTML', desc:'Кнопка «Сохранить HTML» удалена.' },
+      { site:'mashup', type:'Minor Update', date:'2026-12-02', title:'Погодные эффекты', desc:'Кнопка выбора сезонных эффектов удалена; сезон автоматически по дате/времени ПК.' },
+      { site:'mashup', type:'Major Update', date:'2026-12-02', title:'Protocol 4 sync', desc:'Общая protocol‑4 синхронизация; mashup/itogi; защита от пустого затирания; tombstones; ~4 сек.' },
+      { site:'mashup', type:'Major Update', date:'2026-12-02', title:'Восстановление', desc:'Чистый protocol‑4 откат, удаление мусора, стабильный body/style.' },
+      { site:'mashup', type:'Minor Update', date:'2026-12-02', title:'«На главную»', desc:'Вкладка «На главную» в верхней панели; кнопка перезагрузки удалена.' },
+      { site:'mashup', type:'Minor Update', date:'2026-12-02', title:'Пул', desc:'Карточки рядом (flex‑wrap); убраны emoji из описаний кнопок.' },
+      { site:'itogi', type:'Major Update', date:'2026-12-02', title:'Итоги года', desc:'Таблицы итогов, номинации, участники, оформление.' },
+      { site:'itogi', type:'Major Update', date:'2026-12-02', title:'Общая синхронизация', desc:'Итоги года синхронизированы (protocol‑4); не затираются.' },
+      { site:'itogi', type:'Minor Update', date:'2026-12-02', title:'Дата проведения', desc:'Итоги года пройдут 19.12.2026, регистрация до 16:00 МСК.' },
+      { site:'wheel', type:'Major Update', date:'2026-12-02', title:'Колесо Фортуны', desc:'Новая вкладка‑тизер «Колесо Фортуны»; «Скоро».' },
+    ];
+    const UPDATES_STORAGE_KEY = 'site_updates_v1';
+    function _loadStoredUpdates() { try { const s = localStorage.getItem(UPDATES_STORAGE_KEY); const a = s ? JSON.parse(s) : []; return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    function _saveStoredUpdates(list) { try { localStorage.setItem(UPDATES_STORAGE_KEY, JSON.stringify(list)); } catch (e) {} }
+    // merge seed + stored; stored (user-added) takes priority; dedupe by site+type+date+title; keep latest occurrence
+    function _mergedUpdates() {
+      const seed = UPDATES_SEED.slice();
+      const stored = _loadStoredUpdates();
+      const map = new Map();
+      for (const u of seed.concat(stored)) { if (!u || !u.site || !u.title) continue; const k = (u.site + '|' + (u.type || '') + '|' + (u.date || '') + '|' + u.title); map.set(k, u); }
+      return Array.from(map.values());
+    }
+    let UPDATES = _mergedUpdates();
+
+    function renderAllUpdates() { renderUpdates('updates-itogi', 'itogi'); renderUpdates('updates-mashup', 'mashup'); renderUpdates('updates-wheel', 'wheel'); }
+
+    // Automatically record an update into the feed. update: { site, type, date, title, desc, time }
+    function addUpdate(update) {
+      if (!update || !update.site || !update.title) return null;
+      const u = {
+        site: String(update.site),
+        type: update.type === 'Major Update' ? 'Major Update' : 'Minor Update',
+        date: update.date || new Date().toISOString().slice(0, 10),
+        time: update.time || new Date().toTimeString().slice(0, 5),
+        title: String(update.title),
+        desc: String(update.desc || ''),
+      };
+      const stored = _loadStoredUpdates();
+      // dedupe against seed + stored; replace existing identical entry with newest
+      const k = u.site + '|' + u.type + '|' + u.date + '|' + u.title;
+      const filtered = stored.filter(function (x) { return !(x && (x.site + '|' + (x.type || '') + '|' + (x.date || '') + '|' + (x.title || '')) === k); });
+      filtered.push(u);
+      _saveStoredUpdates(filtered);
+      UPDATES = _mergedUpdates();
+      renderAllUpdates();
+      return u;
+    }
+    window.addUpdate = addUpdate;
+
+    function renderUpdates(containerId, site) {
+      const host = document.getElementById(containerId);
+      if (!host) return;
+      const items = UPDATES.filter(u => u.site === site).slice().sort((a, b) => (b.date + b.title).localeCompare(a.date + a.title));
+      if (!items.length) { host.innerHTML = '<div class="upd-desc">Пока нет обновлений.</div>'; return; }
+      const byDay = {};
+      for (const u of items) { (byDay[u.date] = byDay[u.date] || []).push(u); }
+      const days = Object.keys(byDay).sort((a, b) => b.localeCompare(a));
+      host.innerHTML = days.map(day => {
+        const list = byDay[day].map(u =>
+          '<div class="upd">' +
+            '<div class="upd-head"><span class="upd-type ' + (u.type === 'Major Update' ? 'major' : 'minor') + '">' + u.type + '</span></div>' +
+            '<div class="upd-title">' + u.title + '</div>' +
+            '<div class="upd-desc">' + u.desc + '</div>' +
+          '</div>').join('');
+        return '<div class="upd-day">' + day + '</div>' + list;
+      }).join('');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () { renderAllUpdates(); });
+  </script>
+  <script>
+    const home = document.getElementById('home');
+    const app = document.getElementById('app');
+    const frame = document.getElementById('site-frame');
+    let currentSite = '';
+    let portableRequestCounter = 0;
+
+    function loadZipLibrary() {
+      if (window.JSZip) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+        script.onload = resolve;
+        script.onerror = () => reject(new Error('Не удалось загрузить библиотеку создания ZIP. Проверь подключение к интернету.'));
+        document.head.appendChild(script);
+      });
+    }
+
+    function waitForFrameLoad(file) {
+      return new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('Не удалось открыть ' + file)), 20000);
+        const onLoad = () => { clearTimeout(timeout); frame.removeEventListener('load', onLoad); resolve(); };
+        frame.addEventListener('load', onLoad, { once: true });
+        frame.src = file;
+      });
+    }
+
+    function requestFrameState(site) {
+      return new Promise((resolve, reject) => {
+        const requestId = 'portable_' + (++portableRequestCounter) + '_' + Date.now();
+        const timeout = setTimeout(() => { window.removeEventListener('message', onMessage); reject(new Error('Не получены данные раздела: ' + site)); }, 15000);
+        function onMessage(event) {
+          if (event.source !== frame.contentWindow || event.data?.requestId !== requestId) return;
+          if (event.data.type === 'PORTABLE_SITE_STATE') { clearTimeout(timeout); window.removeEventListener('message', onMessage); resolve(event.data); }
+          if (event.data.type === 'PORTABLE_SITE_ERROR') { clearTimeout(timeout); window.removeEventListener('message', onMessage); reject(new Error(event.data.error)); }
+        }
+        window.addEventListener('message', onMessage);
+        frame.contentWindow.postMessage({ type: 'PORTABLE_SITE_GET_STATE', requestId }, '*');
+      });
+    }
+
+    async function exportPortableSite() {
+      const button = document.getElementById('portable-export');
+      const oldText = button.textContent;
+      button.disabled = true;
+      try {
+        button.textContent = '⏳ Собираю данные...';
+        await loadZipLibrary();
+        const wasHome = !app.classList.contains('active');
+        app.classList.add('active');
+        home.style.display = 'none';
+
+        await waitForFrameLoad('mashup_beta.html');
+        await new Promise(resolve => setTimeout(resolve, 900));
+        const mashup = await requestFrameState('mashup');
+        button.textContent = '⏳ Сохраняю итоги года...';
+        await waitForFrameLoad('itogi_beta.html');
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const itogi = await requestFrameState('itogi');
+
+        // Возвращаем интерфейс к прежнему состоянию; данные уже считаны из обоих разделов.
+        if (wasHome) { app.classList.remove('active'); home.style.display = 'flex'; }
+        else if (currentSite) { frame.src = currentSite; }
+
+        const zip = new JSZip();
+        const mashupHtml = mashup.html;
+        const itogiHtml = itogi.html;
+        const safeMashup = JSON.stringify(mashup.state).replace(/<\/script/gi, '<\\/script');
+        const safeItogi = JSON.stringify({ packageId: 'copy_' + Date.now(), state: itogi.state, cfg: itogi.cfg, personColors: itogi.personColors, season: itogi.season }).replace(/<\/script/gi, '<\\/script');
+        const finalMashup = mashupHtml.replace(/(<script id="embedded-mashapiki-state" type="application\/json">)[\s\S]*?(<\/script>)/, '$1' + safeMashup + '$2');
+        const finalItogi = itogiHtml.replace(/(<script id="embedded-itogi-state" type="application\/json">)[\s\S]*?(<\/script>)/, '$1' + safeItogi + '$2');
+        const indexClone = document.documentElement.cloneNode(true);
+        indexClone.querySelector('#home').style.display = '';
+        indexClone.querySelector('#app').classList.remove('active');
+        indexClone.querySelector('#site-frame').removeAttribute('src');
+        zip.file('index.html', '<!DOCTYPE html>\n' + indexClone.outerHTML);
+        zip.file('mashup_beta.html', finalMashup);
+        zip.file('itogi_beta.html', finalItogi);
+        zip.file('README.txt', 'ПЕРЕНОСИМАЯ КОПИЯ САЙТА\n\nОткройте index.html. Все тир-листы, изображения, расположение карточек, итоги года, настройки цветов и темы сохранены внутри HTML-файлов.\n\nДля следующего переноса снова нажмите «Сохранить сайт со всеми данными (ZIP)».\n\nДля загрузки внешних библиотек и шрифтов требуется интернет.');
+        button.textContent = '⏳ Формирую архив...';
+        const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'Мой_сайт_со_всеми_данными.zip'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+        button.textContent = '✓ Архив создан';
+        setTimeout(() => { button.textContent = oldText; }, 3500);
+      } catch (error) {
+        console.error(error);
+        alert('Не удалось сохранить переносимую копию: ' + error.message + '\n\nОткрой сайт через index.html в браузере и попробуй ещё раз.');
+        button.textContent = oldText;
+      } finally { button.disabled = false; }
+    }
+
+    function openSite(file) {
+      if (file !== 'itogi_beta.html' && file !== 'mashup_beta.html') return;
+      currentSite = file;
+      home.style.display = 'none';
+      app.classList.add('active');
+      const homeTab = document.getElementById('home-tab-btn');
+      if (homeTab) homeTab.classList.remove('active');
+      if (frame.getAttribute('src') !== file) frame.src = file;
+    }
+    function goHome() {
+      app.classList.remove('active');
+      home.style.display = 'flex';
+      const homeTab = document.getElementById('home-tab-btn');
+      if (homeTab) homeTab.classList.add('active');
+    }
+
+    function doLogout() {
+      localStorage.removeItem('mashapp_accent');
+      localStorage.removeItem('site_updates_v1');
+      fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+      location.href = 'authorize.html';
+    }
+
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && app.classList.contains('active')) goHome();
+    });
+  /* Синхронизация с сервером выполняется внутри mashup_beta.html и itogi_beta.html. */
+  
+  // Применение цвета акцента из профиля (authorize.html)
+  function applyAccentColor(color) {
+    if (!color) return;
+    document.documentElement.style.setProperty('--accent', color);
+    // Явно перекрашиваем акцентные кнопки и элементы
+    document.querySelectorAll('.open-btn').forEach(btn => {
+      btn.style.backgroundColor = color;
+    });
+    document.querySelectorAll('.app-tab-btn.active').forEach(btn => {
+      btn.style.backgroundColor = color;
+      btn.style.borderColor = color;
+    });
+  }
+
+  const savedAccent = localStorage.getItem('mashapp_accent');
+  if (savedAccent) {
+    applyAccentColor(savedAccent);
+  }
+
+  // Синхронизация цвета в реальном времени, если изменится в другой вкладке
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'mashapp_accent' && e.newValue) {
+      applyAccentColor(e.newValue);
+    }
+  });
+  </script>
+</body>
+</html>
