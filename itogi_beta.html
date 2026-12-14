@@ -2878,10 +2878,146 @@
       color: var(--text-muted);
     }
 
+    /* ===== постер номинации: артист + трек ===== */
+    .ny-result-poster {
+      position: relative;
+      width: min(100%, 520px);
+      aspect-ratio: 0.88;
+      height: auto;
+      margin: 18px auto 18px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background:
+        radial-gradient(90% 58% at 50% 0%, rgba(139, 92, 246, 0.58), transparent 72%),
+        radial-gradient(70% 46% at 82% 18%, rgba(225, 29, 72, 0.24), transparent 70%),
+        linear-gradient(180deg, #241238 0%, #150a23 56%, #08060e 100%);
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      isolation: isolate;
+      animation: nyPosterIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    @keyframes nyPosterIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .ny-result-poster__photo {
+      position: absolute;
+      inset: 15% 0 0 0;
+      z-index: -2;
+      background-color: transparent;
+      background-size: cover;
+      background-position: center top;
+      filter: saturate(1.06) contrast(1.03);
+      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 13%, #000 100%);
+      mask-image: linear-gradient(180deg, transparent 0%, #000 13%, #000 100%);
+      animation: nyPosterDrift 16s ease-in-out infinite alternate;
+    }
+
+    @keyframes nyPosterDrift {
+      from { transform: scale(1.01) translateY(0); }
+      to { transform: scale(1.06) translateY(-1.2%); }
+    }
+
+    .ny-result-poster::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        linear-gradient(180deg, rgba(8, 6, 14, 0.46) 0%, transparent 18%, transparent 60%, rgba(8, 6, 14, 0.72) 100%),
+        radial-gradient(100% 58% at 50% 100%, rgba(225, 29, 72, 0.2), transparent 62%);
+    }
+
+    .ny-result-poster__name {
+      position: absolute;
+      top: 24px;
+      left: 0;
+      right: 0;
+      z-index: 2;
+      padding: 0 20px;
+      text-align: center;
+      font-size: clamp(34px, 6.4vw, 62px);
+      font-weight: 900;
+      letter-spacing: -0.055em;
+      line-height: 0.98;
+      color: #fff;
+      text-shadow: 0 10px 34px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      animation: nyPosterName 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s both;
+    }
+
+    @keyframes nyPosterName {
+      from { opacity: 0; transform: translateY(-10px); letter-spacing: 0.02em; }
+      to { opacity: 1; transform: none; letter-spacing: -0.055em; }
+    }
+
+    .ny-result-poster__track {
+      display: none !important;
+    }
+
+    .ny-result-poster__cover {
+      position: absolute;
+      left: 50%;
+      bottom: 24px;
+      z-index: 2;
+      transform: translateX(-50%);
+      width: clamp(86px, 22%, 112px);
+      aspect-ratio: 1;
+      border-radius: 12px;
+      background-color: rgba(255, 255, 255, 0.08);
+      background-size: cover;
+      background-position: center;
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.62), 0 0 0 6px rgba(255, 255, 255, 0.06);
+      animation: nyCoverIn 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.1) 0.16s both;
+    }
+
+    @keyframes nyCoverIn {
+      from { opacity: 0; transform: translateX(-50%) translateY(14px) scale(0.86); }
+      to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    }
+
+    .ny-result-poster.is-artist .ny-result-poster__cover { display: none; }
+    .ny-result-poster.is-artist .ny-result-poster__name { top: 34px; font-size: clamp(36px, 7vw, 66px); }
+    .ny-result-poster.is-artist .ny-result-poster__photo { inset: 18% 0 0 0; background-position: center 18%; filter: saturate(1.08) contrast(1.04); }
+
+    .ny-result-poster--compact {
+      width: min(100%, 400px);
+      margin: 14px auto 12px;
+      border-radius: 18px;
+    }
+
+    .ny-result-poster--compact .ny-result-poster__name { top: 16px; font-size: clamp(24px, 5.2vw, 40px); padding: 0 14px; }
+    .ny-result-poster--compact .ny-result-poster__cover { width: clamp(64px, 19%, 82px); bottom: 16px; border-radius: 10px; }
+    .ny-result-poster--compact.is-artist .ny-result-poster__name { top: 20px; font-size: clamp(28px, 6vw, 44px); }
+    .ny-result-poster__empty {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.36);
+    }
+
     .ny-result-rows {
       display: flex;
       flex-direction: column;
       gap: 8px;
+    }
+
+    .ny-show-tally-head {
+      margin: 16px 0 8px;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
     }
 
     .ny-result-row {
@@ -3004,34 +3140,146 @@
     }
 
     .ny-result-preview {
-      display: flex;
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) auto auto;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 14px;
-      padding: 8px 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(250, 204, 21, 0.35);
-      background: rgba(250, 204, 21, 0.1);
-      font-size: 11px;
-      font-weight: 700;
-      color: #fde68a;
+      gap: 11px;
+      margin-top: 16px;
+      padding: 9px 11px;
+      border-radius: 16px;
+      border: 1px solid rgba(250, 204, 21, 0.22);
+      background:
+        radial-gradient(120% 160% at 12% 0%, rgba(225, 29, 72, 0.2), transparent 52%),
+        linear-gradient(180deg, rgba(40, 32, 42, 0.92), rgba(16, 16, 22, 0.96));
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(18px);
+      animation: nyPreviewIn 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     }
 
-    .ny-result-preview span {
+    @keyframes nyPreviewIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .ny-result-preview__cover {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--c1), var(--c2));
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.42);
+    }
+
+    .ny-result-preview__cover::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 68% 22%, rgba(255, 255, 255, 0.35), transparent 52%);
+      pointer-events: none;
+    }
+
+    .ny-result-preview__disc {
+      position: relative;
+      z-index: 1;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      animation: nyDisc 3.4s linear infinite;
+    }
+
+    .ny-result-preview__disc::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.85);
+      transform: translate(-50%, -50%);
+    }
+
+    @keyframes nyDisc { to { transform: rotate(360deg); } }
+
+    .ny-result-preview__meta {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
       min-width: 0;
+    }
+
+    .ny-result-preview__kicker {
+      font-size: 7.5px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(253, 230, 138, 0.7);
+    }
+
+    .ny-result-preview__title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .ny-result-preview__artist {
+      font-size: 9.5px;
+      color: rgba(255, 255, 255, 0.46);
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ny-result-preview__eq {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 14px;
+    }
+
+    .ny-result-preview__eq i {
+      width: 2.5px;
+      height: 100%;
+      border-radius: 2px;
+      background: linear-gradient(180deg, #fde68a, #e11d48);
+      transform-origin: bottom;
+      animation: nyEq 0.8s ease-in-out infinite;
+    }
+
+    .ny-result-preview__eq i:nth-child(2) { animation-delay: -0.22s; }
+    .ny-result-preview__eq i:nth-child(3) { animation-delay: -0.46s; }
+    .ny-result-preview__eq i:nth-child(4) { animation-delay: -0.64s; }
+
+    @keyframes nyEq {
+      0%, 100% { transform: scaleY(0.25); }
+      50% { transform: scaleY(1); }
     }
 
     .ny-result-preview button {
-      flex: 0 0 auto;
-      border: 0;
-      background: transparent;
-      color: inherit;
-      font-size: 12px;
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 10px;
       cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+
+    .ny-result-preview button:hover {
+      background: rgba(225, 29, 72, 0.28);
+      color: #fff;
+      transform: scale(1.06);
     }
 
     .ny-results-foot {
@@ -4726,6 +4974,7 @@
       .ny-intro-year, .ny-intro-lines { opacity: 1; transform: none; filter: none; }
     }
   </style>
+<link rel="stylesheet" href="mash_ui.css">
 </head>
 <body>
   <div class="season-fx-layer" id="seasonFxLayer" aria-hidden="true"></div>
@@ -4760,7 +5009,7 @@
           <article class="ys-card" data-year="2024">
             <div class="ys-kicker">Архив · 2024</div>
             <div class="ys-year">2024</div>
-            <div class="ys-title">Первый год Мэшапа</div>
+            <div class="ys-title">Начало пути</div>
             <p class="ys-desc">С чего всё началось: любимые треки, игры, мемы и локальные находки, которые задали тон всему.</p>
             <div class="ys-row">
               <span class="ys-chip">5 участников</span>
@@ -4772,7 +5021,7 @@
           <article class="ys-card" data-year="2025">
             <div class="ys-kicker">Архив · 2025</div>
             <div class="ys-year">2025</div>
-            <div class="ys-title">Год, который был</div>
+            <div class="ys-title">Год новшеств</div>
             <p class="ys-desc">Полные итоги 2025 года: все номинации, победители и самые тёплые работы участников Мэшапа.</p>
             <div class="ys-row">
               <span class="ys-chip">5 участников</span>
@@ -4853,7 +5102,7 @@
         <span>Новый год</span>
         <b>Новые горизонты</b>
       </h1>
-      <p class="ny-sub">Итоги года 2026 — это не просто список победителей. Это новая эра Мэшапа, и мы хотим, чтобы ты был в ней.</p>
+      <p class="ny-sub">Итоги года 2026 — это не просто список номинаций. Это новая эра Мэшапа, и мы хотим, чтобы ты был в ней.</p>
 
       <div class="ny-event">
         <span class="ny-event-item">📅 <span>19 декабря 2026</span></span>
@@ -4885,7 +5134,7 @@
         <div class="ny-feature">
           <div class="ny-feature-icon">🎤</div>
           <b>Живое оглашение</b>
-          <span>19 декабря соберёмся вместе и объявим победителей в прямом эфире.</span>
+          <span>19 декабря соберёмся вместе и подведём итоги в прямом эфире.</span>
         </div>
         <div class="ny-feature">
           <div class="ny-feature-icon">🚀</div>
@@ -5166,6 +5415,7 @@
     let nyVotePollTimer = null;
     let nyResultsData = [];
     let nyResultsIndex = 0;
+    let nyResultsSig = "";
 
     /* живой показ 2026 */
     let nyStateLoading = false;
@@ -5684,7 +5934,7 @@
       if (subEl) {
         subEl.textContent = isNew
           ? "Новый год · Новые горизонты"
-          : target === "2024" ? "Первый год Мэшапа" : "Год, который был";
+          : target === "2024" ? "Начало пути" : "Год новшеств";
       }
 
       const flash = document.getElementById("nyCinemaFlash");
@@ -6099,6 +6349,50 @@
       }[ch]));
     }
 
+    // Deezer напрямую из браузера: серверный DNS на этой машине может не отвечать.
+    function deezerJsonp(path, params, timeoutMs) {
+      return new Promise((resolve, reject) => {
+        const cb = "__dz" + Math.random().toString(36).slice(2);
+        const script = document.createElement("script");
+        let done = false;
+        const timer = setTimeout(() => finish(new Error("timeout")), timeoutMs || 8000);
+        function finish(err, data) {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          try { delete window[cb]; } catch (_) { window[cb] = null; }
+          if (script.parentNode) script.parentNode.removeChild(script);
+          if (err) reject(err); else resolve(data);
+        }
+        window[cb] = (data) => (data && data.error)
+          ? finish(new Error(data.error.message || "deezer error"))
+          : finish(null, data);
+        script.onerror = () => finish(new Error("script error"));
+        const qs = Object.keys(params || {}).map((k) => encodeURIComponent(k) + "=" + encodeURIComponent(params[k])).join("&");
+        script.src = "https://api.deezer.com/" + path + "?" + qs + "&output=jsonp&callback=" + cb;
+        document.head.appendChild(script);
+      });
+    }
+
+    async function deezerBrowserItems(query, artist) {
+      try {
+        const data = await deezerJsonp(artist ? "search/artist" : "search", { q: query, limit: 8 }, 8000);
+        const rows = data && Array.isArray(data.data) ? data.data : [];
+        return rows.slice(0, 8).map((row) => {
+          if (artist) {
+            const name = String(row.name || "").trim();
+            return name ? { title: name, meta: "Deezer · исполнитель", source: "deezer-artist", sourceId: String(row.id || "") } : null;
+          }
+          const a = (row.artist && row.artist.name) || "";
+          const t = String(row.title || "").trim();
+          const title = (a + " — " + t).replace(/^ — /, "").replace(/ — $/, "");
+          return title ? { title, meta: "Deezer", source: "deezer", sourceId: String(row.id || "") } : null;
+        }).filter(Boolean);
+      } catch (_) {
+        return [];
+      }
+    }
+
     function nyNominationsWord(n) {
       const mod10 = n % 10;
       const mod100 = n % 100;
@@ -6133,6 +6427,16 @@
         syncNyVoteCard();
         const overlay = document.getElementById("nyVoteOverlay");
         if (overlay && overlay.classList.contains("open")) renderNyShow();
+        const resultsOverlay = document.getElementById("nyResultsOverlay");
+        if (resultsOverlay && resultsOverlay.classList.contains("open")) {
+          const sig = nyResultsSignature();
+          if (sig !== nyResultsSig) {
+            nyResultsSig = sig;
+            buildNyResultsData();
+            if (nyResultsIndex >= nyResultsData.length) nyResultsIndex = Math.max(0, nyResultsData.length - 1);
+            renderNyResultStep();
+          }
+        }
       } catch (_) {}
     }
 
@@ -6287,9 +6591,9 @@
           const reveals = (nom.reveals || []).map((r) =>
             "<li><b>" + nyEsc(r.name || r.login || "") + "</b><span>" + nyEsc(r.title || "") + "</span></li>"
           ).join("");
-          return '<article class="ny-board-row' + (top && top.count ? " is-winner" : "") + '">' +
+          return '<article class="ny-board-row">' +
             '<div class="ny-board-row-top"><span class="ny-board-nom">' + nyEsc(nom.title || "") + "</span>" +
-            (top && top.count ? '<span class="ny-board-place">🥇 ' + pct + "%</span>" : "") +
+            (top && top.count ? '<span class="ny-board-place">' + pct + "%</span>" : "") +
             "</div>" +
             '<div class="ny-board-win"><b>' + (top && top.count ? nyEsc(top.title) : "Нет голосов") + "</b>" +
             (top && top.count ? "<span>" + nyVotesWord(top.count) + "</span>" : "") +
@@ -6309,7 +6613,7 @@
       board.innerHTML =
         '<div class="ny-board-hero"><div>' +
         '<span class="ny-board-kicker">' + (preview ? "Предпросмотр · увидят все после завершения" : "Итоги года 2026") + "</span>" +
-        "<h2>Победители года</h2>" +
+        "<h2>Итоги года</h2>" +
         "<p>" + nyNominationsWord(nomCount) + " · " + nyVotesWord(totalVotes) + " · " + nyParticipantsWord(nyVoteState.registered || 0) + "</p>" +
         '</div><div class="ny-board-actions">' +
         '<button class="ny-cta ny-cta--vote" id="nyBoardWatch" type="button">Смотреть по одной →</button>' +
@@ -6370,7 +6674,7 @@
       if (!nyVoteState.authenticated) {
         btn.disabled = false;
         btn.textContent = "Войти и голосовать";
-        note.textContent = "Чтобы выбрать победителей, войди в аккаунт MashApp.";
+        note.textContent = "Чтобы голосовать, войди в аккаунт MashApp.";
         note.classList.add("warn");
       } else if (!nyVoteState.participated && !isAdmin) {
         btn.disabled = false;
@@ -6396,7 +6700,7 @@
       } else if (allVoted) {
         btn.disabled = false;
         btn.textContent = "🏆 Смотреть результаты";
-        note.textContent = "Все участники сделали выбор. Пора узнать победителей!";
+        note.textContent = "Все участники сделали выбор. Пора узнать итоги!";
         note.classList.add("done");
       } else if (nyVoteState.closed) {
         btn.disabled = true;
@@ -6795,9 +7099,19 @@
             );
             const data = await res.json().catch(() => ({}));
             if (myId !== requestId) return;
-            paintItems(data, data.items || []);
-            if (isUrl(q) && (data.items || []).length === 1 && !selected) {
-              selected = data.items[0];
+            let items = data.items || [];
+            if (!isUrl(q) && (data.kind === "music" || data.kind === "artist")) {
+              const dz = await deezerBrowserItems(q, data.kind === "artist");
+              if (myId !== requestId) return;
+              if (dz.length) {
+                const seen = new Set(dz.map((x) => x.source + ":" + x.sourceId));
+                items = dz.concat(items.filter((x) => !seen.has((x.source || "") + ":" + (x.sourceId || ""))));
+                data.note = "";
+              }
+            }
+            paintItems(data, items);
+            if (isUrl(q) && items.length === 1 && !selected) {
+              selected = items[0];
               input.value = selected.title;
               sync();
             }
@@ -6947,11 +7261,21 @@
       const ch = show.chapter || {};
       const reveals = show.reveals || [];
       const winner = show.winner || (show.tallies && show.tallies[0]) || null;
+      const isMedia = nom.search === "music" || nom.search === "artist";
+      const posterHtml = isMedia && winner
+        ? '<div class="ny-result-poster ny-result-poster--compact' + (nom.search === "artist" ? " is-artist" : "") + '" id="nyShowPoster">' +
+          '<div class="ny-result-poster__photo"></div>' +
+          '<div class="ny-result-poster__name">' + nyEsc(winner.title || "") + "</div>" +
+          '<div class="ny-result-poster__track" hidden></div>' +
+          '<div class="ny-result-poster__cover" hidden></div>' +
+          "</div>"
+        : "";
       card.innerHTML =
         '<span class="ny-show-stage-tag">Этап 3 · итоги номинации</span>' +
         '<span class="ny-vote-kicker-line">' + nyEsc(ch.title || "") + "</span>" +
         '<h2 class="ny-vote-title">' + nyEsc(nom.title || "") + "</h2>" +
         '<p class="ny-vote-desc">' + nyEsc(ch.subtitle || "") + "</p>" +
+        posterHtml +
         '<div class="ny-show-reveal-list" id="nyShowReveals"></div>' +
         '<div id="nyShowWinnerBox"></div>' +
         '<div id="nyShowReadyBox"></div>' +
@@ -6959,18 +7283,31 @@
       const list = card.querySelector("#nyShowReveals");
       const winnerBox = card.querySelector("#nyShowWinnerBox");
       const readyBox = card.querySelector("#nyShowReadyBox");
+      const showPoster = card.querySelector("#nyShowPoster");
+      if (showPoster) fillNyPosterInto({ nom: nom }, showPoster, winner);
       const myLogin = String((nyVoteState && nyVoteState.login) || "");
 
       const paintWinner = () => {
-        if (!winner) {
+        const tallies = (show.tallies || []).slice().sort((a, b) =>
+          (Number(b.count) || 0) - (Number(a.count) || 0) || String(a.title).localeCompare(String(b.title))
+        );
+        if (!tallies.length) {
           winnerBox.innerHTML = "";
           return;
         }
-        winnerBox.innerHTML = '<div class="ny-result-winner">' +
-          '<div class="ny-result-winner-kicker">Победитель номинации</div>' +
-          '<div class="ny-result-winner-name">' + nyEsc(winner.title) + "</div>" +
-          '<div class="ny-result-winner-votes">' + nyVotesWord(winner.count || 0) + "</div>" +
-          "</div>";
+        const maxVotes = Math.max(1, ...tallies.map((t) => Number(t.count) || 0));
+        const totalVotes = tallies.reduce((sum, t) => sum + (Number(t.count) || 0), 0);
+        winnerBox.innerHTML = '<div class="ny-show-tally-head">Голоса компании</div>' +
+          '<div class="ny-result-rows">' + tallies.map((t) => {
+            const count = Number(t.count) || 0;
+            const pct = totalVotes ? Math.round((count / totalVotes) * 100) : 0;
+            const width = count ? Math.max(4, Math.round((count / maxVotes) * 100)) : 0;
+            return '<div class="ny-result-row">' +
+              '<span class="ny-result-name">' + nyEsc(t.title || "") + "</span>" +
+              '<span class="ny-result-count">' + count + " · " + pct + "%</span>" +
+              '<span class="ny-result-bar-track"><span class="ny-result-bar" style="width:' + width + '%"></span></span>' +
+              "</div>";
+          }).join("") + "</div>";
       };
 
       const paintReveal = (index) => {
@@ -7035,9 +7372,9 @@
         '<div class="ny-vote-chapter-icon">🏆</div>' +
         '<span class="ny-vote-kicker-line">Показ завершён</span>' +
         '<h2 class="ny-vote-title">Итоги года 2026</h2>' +
-        '<p class="ny-vote-desc">Все номинации пройдены. Смотри финальную таблицу победителей.</p>' +
+        '<p class="ny-vote-desc">Все номинации пройдены. Смотри финальную таблицу итогов.</p>' +
         '<div class="ny-vote-card-foot" style="justify-content:center;gap:10px;">' +
-        '<button class="ny-cta ny-cta--vote" id="nyShowFinal" type="button">🏆 Смотреть итоги</button>' +
+        '<button class="ny-cta ny-cta--vote" id="nyShowFinal" type="button">Смотреть итоги</button>' +
         '<button class="ny-cta ny-cta--vote" id="nyShowClose2" type="button" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);box-shadow:none;">Закрыть</button>' +
         "</div>" +
         nyShowAdminButtons(show);
@@ -7244,7 +7581,16 @@
             );
             const data = await res.json().catch(() => ({}));
             if (myId !== requestId) return;
-            const items = data.items || [];
+            let items = data.items || [];
+            if (data.kind === "music" || data.kind === "artist") {
+              const dz = await deezerBrowserItems(q, data.kind === "artist");
+              if (myId !== requestId) return;
+              if (dz.length) {
+                const seen = new Set(dz.map((x) => x.source + ":" + x.sourceId));
+                items = dz.concat(items.filter((x) => !seen.has((x.source || "") + ":" + (x.sourceId || ""))));
+                data.note = "";
+              }
+            }
             if (!items.length) {
               suggest.innerHTML = '<span class="ny-nom-hint">' + nyEsc(data.note || "Ничего не найдено — можно вписать вручную") + "</span>";
               return;
@@ -7371,7 +7717,7 @@
       card.innerHTML =
         '<div class="ny-vote-chapter-icon">' + (all ? "🏆" : "✅") + "</div>" +
         '<span class="ny-vote-kicker-line">' + (all ? (preview ? "Админ-предпросмотр" : "Голосование завершено") : "Твой голос учтён") + "</span>" +
-        '<h2 class="ny-vote-title">' + (all ? "Пора узнать победителей" : "Спасибо за участие!") + "</h2>" +
+        '<h2 class="ny-vote-title">' + (all ? "Пора узнать итоги" : "Спасибо за участие!") + "</h2>" +
         '<p class="ny-vote-desc">' + (all
           ? (preview ? "Так выглядит финал голосования. Голос администратора в предпросмотре не отправляется." : "Все участники сделали выбор. Смотри результаты по номинациям.")
           : "Ты выбрал " + (nyVoteState.myVotes || 0) + " из " + nyNominationsWord(nyVoteState.myTotal || 0) + ". Результаты появятся, когда проголосуют все.") + "</p>" +
@@ -7404,13 +7750,9 @@
       }
     }
 
-    function openNyResults() {
-      if (!nyVoteState) return;
-      if (!(nyVoteState.published || nyVoteState.allVoted || nyVoteState.isAdmin)) {
-        toast("Результаты откроются, когда проголосуют все участники");
-        return;
-      }
+    function buildNyResultsData() {
       nyResultsData = [];
+      if (!nyVoteState) return nyResultsData;
       (nyVoteState.chapters || []).forEach((ch) => {
         (ch.nominations || []).forEach((nom) => {
           const cands = (nom.tallies || []).map((c) => ({
@@ -7431,6 +7773,28 @@
           });
         });
       });
+      return nyResultsData;
+    }
+
+    function nyResultsSignature() {
+      if (!nyVoteState) return "";
+      return (nyVoteState.chapters || []).map((ch) =>
+        (ch.nominations || []).map((nom) =>
+          String(nom.id || "") + ":" +
+          (nom.tallies || []).map((c) => String(c.title || "") + "=" + (c.count || 0)).join(",") + ":" +
+          (nom.reveals || []).length
+        ).join("|")
+      ).join("||");
+    }
+
+    function openNyResults() {
+      if (!nyVoteState) return;
+      if (!(nyVoteState.published || nyVoteState.allVoted || nyVoteState.isAdmin)) {
+        toast("Результаты откроются, когда проголосуют все участники");
+        return;
+      }
+      nyResultsSig = nyResultsSignature();
+      buildNyResultsData();
       nyResultsIndex = 0;
       const overlay = document.getElementById("nyResultsOverlay");
       if (!overlay) return;
@@ -7520,14 +7884,7 @@
         try { nyCinemaAudio.pause(); } catch (_) {}
       }
       try {
-        const res = await fetch(
-          "/api/itogi/preview?nomination=" + encodeURIComponent(item.nom.id) +
-          "&title=" + encodeURIComponent(top.title) +
-          "&source=" + encodeURIComponent(top.source || "") +
-          "&sourceId=" + encodeURIComponent(top.sourceId || ""),
-          { cache: "no-store" }
-        );
-        const data = await res.json().catch(() => ({}));
+        const data = (await nyMediaInfo(item, top)) || {};
         if (!data.ok || !data.preview) return;
         const audio = document.getElementById("nyPreviewAudio");
         if (!audio) return;
@@ -7544,7 +7901,24 @@
           const chip = document.createElement("div");
           chip.id = "nyResultPreview";
           chip.className = "ny-result-preview";
-          chip.innerHTML = "<span>♪ " + nyEsc(data.label || top.title) + "</span><button type=\"button\" aria-label=\"Стоп\">✕</button>";
+          const label = String(data.label || top.title || "");
+          const dash = label.indexOf(" — ");
+          const artistLabel = dash > 0 ? label.slice(0, dash) : "";
+          const titleLabel = dash > 0 ? label.slice(dash + 3) : label;
+          let seed = 0;
+          for (let i = 0; i < label.length; i++) seed = (seed * 31 + label.charCodeAt(i)) >>> 0;
+          const hue = seed % 360;
+          chip.innerHTML =
+            '<span class="ny-result-preview__cover" aria-hidden="true" style="--c1:hsl(' + hue + ' 76% 56%);--c2:hsl(' + ((hue + 58) % 360) + ' 70% 34%)">' +
+              '<span class="ny-result-preview__disc"></span>' +
+            "</span>" +
+            '<span class="ny-result-preview__meta">' +
+              '<span class="ny-result-preview__kicker">Сейчас играет · превью</span>' +
+              '<span class="ny-result-preview__title">' + nyEsc(titleLabel || top.title) + "</span>" +
+              '<span class="ny-result-preview__artist">' + nyEsc(artistLabel || "MashApp Music") + "</span>" +
+            "</span>" +
+            '<span class="ny-result-preview__eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
+            '<button type="button" aria-label="Стоп">✕</button>';
           chip.querySelector("button").addEventListener("click", stopNyPreview);
           card.appendChild(chip);
         }
@@ -7562,6 +7936,67 @@
       } catch (_) {}
     }
 
+    const nyMediaCache = new Map();
+
+    function nyCssUrl(url) {
+      return "url(" + JSON.stringify(String(url || "")) + ")";
+    }
+
+    function nyMediaKey(item, cand) {
+      return String(item.nom.id || "") + "|" + String(cand.title || "") + "|" + String(cand.sourceId || "");
+    }
+
+    function nyMediaInfo(item, cand) {
+      const key = nyMediaKey(item, cand);
+      if (nyMediaCache.has(key)) return nyMediaCache.get(key);
+      const url = "/api/itogi/preview?nomination=" + encodeURIComponent(item.nom.id || "") +
+        "&title=" + encodeURIComponent(cand.title || "") +
+        "&source=" + encodeURIComponent(cand.source || "") +
+        "&sourceId=" + encodeURIComponent(cand.sourceId || "");
+      const promise = fetch(url, { cache: "no-store" })
+        .then((res) => res.json())
+        .catch(() => null);
+      nyMediaCache.set(key, promise);
+      return promise;
+    }
+
+    async function fillNyPosterInto(item, poster, cand) {
+      if (!poster || !cand) return;
+      const info = await nyMediaInfo(item, cand);
+      if (!poster.isConnected) return;
+      const isArtist = !!(info && (info.mediaKind === "artist" || item.nom.search === "artist"));
+      poster.classList.toggle("is-artist", isArtist);
+      const photo = poster.querySelector(".ny-result-poster__photo");
+      const name = poster.querySelector(".ny-result-poster__name");
+      const track = poster.querySelector(".ny-result-poster__track");
+      const cover = poster.querySelector(".ny-result-poster__cover");
+      if (name) name.textContent = (info && info.artist) || cand.title || "";
+      if (track) {
+        const trackTitle = info && info.track ? String(info.track) : "";
+        track.textContent = isArtist ? "" : trackTitle;
+        track.hidden = isArtist || !trackTitle;
+      }
+      if (photo) {
+        const photoUrl = (info && (info.artistCover || info.cover)) || "";
+        if (photoUrl) photo.style.backgroundImage = nyCssUrl(photoUrl);
+      }
+      if (cover) {
+        const coverUrl = (info && info.cover) || "";
+        if (!isArtist && coverUrl) {
+          cover.style.backgroundImage = nyCssUrl(coverUrl);
+          cover.hidden = false;
+        } else {
+          cover.hidden = true;
+        }
+      }
+    }
+
+    function fillNyPoster(item, card) {
+      const poster = card && card.querySelector("#nyResultPoster");
+      if (!poster) return;
+      fillNyPosterInto(item, poster, item.cands && item.cands[0]);
+    }
+
     function renderNyResultStep() {
       const stage = document.getElementById("nyResultsStage");
       if (!stage) return;
@@ -7575,7 +8010,7 @@
         const totalVotes = nyResultsData.reduce((s, r) => s + r.total, 0);
         card.className = "ny-results-card";
         card.innerHTML =
-          '<div class="ny-vote-chapter-icon" style="margin:0 auto 16px;">🏆</div>' +
+          '<div class="ny-vote-chapter-icon" style="margin:0 auto 16px;">✦</div>' +
           '<h2 class="ny-vote-title" style="text-align:center;">Итоги года 2026</h2>' +
           '<p class="ny-vote-desc" style="text-align:center;">' + nyNominationsWord(nyResultsData.length) + " · " + nyVotesWord(totalVotes) + ". Спасибо всем, кто участвовал!</p>" +
           '<div class="ny-results-foot" style="justify-content:center;">' +
@@ -7590,10 +8025,10 @@
       const item = nyResultsData[nyResultsIndex];
       const top = item.cands[0] || null;
       const maxVotes = Math.max(1, top ? top.votes : 0);
-      const rows = item.cands.map((c, idx) => {
+      const rows = item.cands.map((c) => {
         const pct = item.total ? Math.round((c.votes / item.total) * 100) : 0;
         const width = c.votes ? Math.max(4, Math.round((c.votes / maxVotes) * 100)) : 0;
-        return '<div class="ny-result-row' + (idx === 0 && c.votes > 0 ? " winner" : "") + '">' +
+        return '<div class="ny-result-row">' +
           '<span class="ny-result-name">' + nyEsc(c.title) + "</span>" +
           '<span class="ny-result-count">' + c.votes + " · " + pct + "%</span>" +
           '<span class="ny-result-bar-track"><span class="ny-result-bar" style="width:0%" data-width="' + width + '"></span></span>' +
@@ -7611,15 +8046,21 @@
           "</div></div>"
         : "";
 
+      const isMedia = item.nom.search === "music" || item.nom.search === "artist";
+      const posterHtml = isMedia && top && top.votes
+        ? '<div class="ny-result-poster' + (item.nom.search === "artist" ? " is-artist" : "") + '" id="nyResultPoster">' +
+          '<div class="ny-result-poster__photo"></div>' +
+          '<div class="ny-result-poster__name">' + nyEsc(top.title) + "</div>" +
+          '<div class="ny-result-poster__track" hidden></div>' +
+          '<div class="ny-result-poster__cover" hidden></div>' +
+          "</div>"
+        : "";
+
       card.innerHTML =
         '<span class="ny-vote-kicker-line">' + nyEsc(item.chapter.title || "") + "</span>" +
         '<h2 class="ny-vote-title">' + nyEsc(item.nom.title || "") + "</h2>" +
         '<p class="ny-vote-desc">Выбрали ' + item.total + " из " + nyParticipantsWord(nyVoteState.registered || 0) + ".</p>" +
-        '<div class="ny-result-winner">' +
-        '<div class="ny-result-winner-kicker">' + (top && top.votes > 0 ? "Победитель" : "Пока нет голосов") + "</div>" +
-        '<div class="ny-result-winner-name">' + (top && top.votes > 0 ? nyEsc(top.title) : "—") + "</div>" +
-        '<div class="ny-result-winner-votes">' + (top && top.votes > 0 ? nyVotesWord(top.votes) : "Стань первым, кто выберет") + "</div>" +
-        "</div>" +
+        posterHtml +
         revealHtml +
         '<div class="ny-result-rows">' + rows + "</div>" +
         '<div class="ny-results-foot">' +
@@ -7631,6 +8072,7 @@
         "</button>" +
         "</div></div>";
       stage.appendChild(card);
+      fillNyPoster(item, card);
 
       requestAnimationFrame(() => {
         stage.querySelectorAll(".ny-result-bar").forEach((bar) => {
@@ -8117,7 +8559,7 @@
       stickersEl.textContent = conf.stickers;
       banner.classList.toggle("visible", effective !== "standard");
 
-      renderSeasonParticles(conf);
+      // Погодные эффекты теперь общие (mash_fx.js) и идут только в праздничные даты.
     }
 
     window.setPersonColor = function(person, color) {
@@ -8836,5 +9278,7 @@
   else window.addEventListener('load', startPolling, { once: true });
 })();
   </script>
+<script src="mash_ui.js"></script>
+<script src="mash_fx.js"></script>
 </body>
 </html>

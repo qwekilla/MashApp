@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0c10" />
+  <meta name="robots" content="noindex" />
+  <title>История прокрутов — MashApp</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-page: #0b0c10;
+      --bg-card: #14151a;
+      --bg-hover: #1c1e26;
+      --border: #252730;
+      --border-subtle: #1e2028;
+      --text: #f3f4f6;
+      --text-muted: #8e92a4;
+      --text-dim: #5c6070;
+      --crimson: #e11d48;
+      --crimson-hover: #be123c;
+      --pill-bg: #1e2029;
+      --pill-border: #2e313d;
+      --accent-glow: rgba(225, 29, 72, 0.16);
+      --gold: #fbbf24;
+      --silver: #cbd5e1;
+      --bronze: #fb923c;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      background:
+        radial-gradient(1100px 620px at 18% -10%, rgba(225, 29, 72, 0.12), transparent 62%),
+        radial-gradient(900px 520px at 92% 4%, rgba(96, 165, 250, 0.065), transparent 60%),
+        var(--bg-page);
+    }
+
+    ::selection { background: rgba(225, 29, 72, 0.35); }
+
+    .topbar {
+      background: rgba(18, 19, 24, 0.92);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 4px 30px var(--accent-glow);
+    }
+
+    .topbar-inner {
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .logo-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f97316, var(--crimson));
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .logo-badge img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .brand-text { display: flex; flex-direction: column; min-width: 0; }
+
+    .brand-title-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .brand-app { font-size: 18px; }
+    .brand-sep { color: var(--text-dim); font-size: 12px; font-weight: 800; }
+    .brand-section { font-size: 18px; color: var(--text-muted); }
+    .beta-tag { font-size: 10px; font-weight: 900; color: #fb7185; letter-spacing: 0.02em; }
+
+    .brand-sub { margin: 2px 0 0; font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-left: auto;
+    }
+
+    .ctrl-btn {
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .ctrl-btn:hover { background: var(--bg-hover); border-color: #444857; transform: translateY(-1px); }
+
+    .ctrl-btn.accent {
+      background: linear-gradient(135deg, #f43f5e, #be123c);
+      border-color: rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 22px rgba(225, 29, 72, 0.3);
+    }
+
+    .ctrl-btn.accent:hover { filter: brightness(1.05); }
+
+    .main {
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px 20px 46px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #fb7185;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fb7185;
+      box-shadow: 0 0 12px #fb7185;
+    }
+
+    h1 {
+      margin: 8px 0 8px;
+      font-size: clamp(28px, 4.2vw, 46px);
+      line-height: 1.03;
+      letter-spacing: -0.045em;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 680px;
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .hero b { color: var(--text); }
+
+    .hero-user {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      margin-top: 12px;
+    }
+
+    .user-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex: 0 0 auto;
+      border: 2px solid rgba(251, 113, 133, 0.4);
+      background: radial-gradient(circle at 50% 32%, #2a1620, #120d13);
+      display: grid;
+      place-items: center;
+      color: #fb7185;
+      font-size: 15px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .user-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .hero-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .hstat {
+      min-width: 100px;
+      padding: 10px 15px;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      background: linear-gradient(150deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
+      text-align: center;
+    }
+
+    .hstat b { display: block; font-size: 20px; line-height: 1.2; letter-spacing: -0.02em; }
+    .hstat span { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.1em; }
+
+    .list-card {
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      background: linear-gradient(150deg, rgba(255, 255, 255, 0.042), rgba(255, 255, 255, 0.012));
+      padding: 18px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.28);
+    }
+
+    .list-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .list-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .count-pill {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .spins-list { display: flex; flex-direction: column; gap: 12px; }
+
+    .spin-card {
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      background: rgba(8, 9, 13, 0.35);
+      overflow: hidden;
+    }
+
+    .spin-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.022);
+    }
+
+    .spin-when { font-size: 12px; font-weight: 700; color: var(--text); }
+    .spin-when span { color: var(--text-dim); font-weight: 600; }
+
+    .spin-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.03);
+      white-space: nowrap;
+    }
+
+    .tag.src-random { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.3); background: rgba(52, 211, 153, 0.08); }
+    .tag.src-local { color: #fdba74; border-color: rgba(251, 146, 60, 0.3); background: rgba(251, 146, 60, 0.08); }
+    .tag.mode { color: #c084fc; border-color: rgba(192, 132, 252, 0.28); background: rgba(192, 132, 252, 0.08); }
+
+    .places {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--border-subtle);
+    }
+
+    .place {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 13px 14px;
+      background: #111218;
+      min-width: 0;
+    }
+
+    .place-1 { background: linear-gradient(135deg, rgba(251, 191, 36, 0.12), rgba(251, 191, 36, 0.03)); }
+    .place-2 { background: linear-gradient(135deg, rgba(203, 213, 225, 0.09), rgba(203, 213, 225, 0.02)); }
+    .place-3 { background: linear-gradient(135deg, rgba(251, 146, 60, 0.09), rgba(251, 146, 60, 0.02)); }
+
+    .medal {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 900;
+      border: 1px solid;
+      line-height: 1;
+    }
+
+    .place-1 .medal { color: #fbbf24; border-color: rgba(251, 191, 36, 0.5); background: rgba(251, 191, 36, 0.14); }
+    .place-2 .medal { color: #cbd5e1; border-color: rgba(203, 213, 225, 0.42); background: rgba(203, 213, 225, 0.1); }
+    .place-3 .medal { color: #fb923c; border-color: rgba(251, 146, 60, 0.45); background: rgba(251, 146, 60, 0.12); }
+
+    .place.is-empty .medal { color: var(--text-dim); border-color: var(--border); background: rgba(255, 255, 255, 0.03); }
+
+    .place-body { min-width: 0; }
+    .place-name { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .place.is-empty .place-name { color: var(--text-dim); font-weight: 700; }
+    .place-caption { font-size: 10px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+    .place-1 .place-caption { color: rgba(251, 191, 36, 0.75); }
+
+    .state-box {
+      padding: 40px 16px;
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .state-box b { display: block; color: var(--text-muted); font-size: 15px; margin-bottom: 4px; }
+    .state-box a { color: #fb7185; text-decoration: none; }
+    .state-box a:hover { text-decoration: underline; }
+
+    .back-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+
+    @media (max-width: 720px) {
+      .main { padding: 16px 12px 32px; }
+      .topbar { padding: 8px 12px; }
+      .brand-sub { display: none; }
+      .places { grid-template-columns: 1fr; }
+      .place { padding: 11px 13px; }
+      .place-2, .place-3 { border-top: 1px solid var(--border-subtle); }
+      .hero-stats { width: 100%; }
+      .hstat { flex: 1; min-width: 84px; }
+    }
+  </style>
+<link rel="stylesheet" href="mash_ui.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-block" href="index.html" title="На главную">
+        <div class="logo-badge"><img src="logos/fortune_beta.jpg" alt="Колесо Фортуны" /></div>
+        <div class="brand-text">
+          <div class="brand-title-line">
+            <span class="brand-app">MashApp</span>
+            <span class="brand-sep">/</span>
+            <span class="brand-section">wheel</span>
+            <span class="beta-tag">βeta</span>
+          </div>
+          <p class="brand-sub">Колесо Фортуны • История прокрутов</p>
+        </div>
+      </a>
+
+      <div class="topbar-actions">
+        <span class="ctrl-btn" id="userChip" hidden><span id="userChipName">—</span></span>
+        <a class="ctrl-btn accent" href="wheel_beta.html">К колесу</a>
+        <a class="ctrl-btn" href="index.html">На главную</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="hero">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>MashApp · история</div>
+        <h1>История прокрутов</h1>
+        <p>Все прокруты пользователя <b id="heroName">…</b> <span id="heroLogin"></span>. Для каждого прокрута показаны 1, 2 и 3 места: победитель и два варианта, которые шли перед ним на колесе.</p>
+        <div class="hero-user">
+          <div class="user-avatar" id="heroAvatar">?</div>
+          <div>
+            <div id="heroMetaName" style="font-weight:800; font-size:15px;">—</div>
+            <div id="heroMetaLogin" style="font-size:12px; color:var(--text-dim);">@—</div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-stats" aria-label="Статистика истории">
+        <div class="hstat"><b id="statSpins">0</b><span>прокрутов</span></div>
+        <div class="hstat"><b id="statElim">0</b><span>выбываний</span></div>
+        <div class="hstat"><b id="statLast">—</b><span>последний</span></div>
+      </div>
+    </section>
+
+    <section class="list-card">
+      <div class="list-head">
+        <h2 class="list-title">Прокруты</h2>
+        <span class="count-pill" id="listCount">0</span>
+      </div>
+      <div class="spins-list" id="spinsList">
+        <div class="state-box"><b>Загружаю историю…</b>Подождите пару секунд.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var match = location.pathname.match(/\/wheel_beta_([^/]+)\/?$/);
+      var login = '';
+      try {
+        login = match ? decodeURIComponent(match[1]) : (new URLSearchParams(location.search).get('user') || '');
+      } catch (_) {
+        login = match ? match[1] : '';
+      }
+      login = String(login || '').trim().toLowerCase();
+
+      var listEl = document.getElementById('spinsList');
+      var me = null;
+
+      if (!login) {
+        location.replace('wheel_beta.html');
+        return;
+      }
+
+      document.title = 'История прокрутов · ' + login + ' — MashApp';
+
+      function esc(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+        });
+      }
+
+      function initials(text) {
+        var parts = String(text || '').trim().split(/\s+/).filter(Boolean);
+        if (!parts.length) return '?';
+        if (parts.length === 1) return parts[0].slice(0, 2);
+        return (parts[0][0] || '') + (parts[1][0] || '');
+      }
+
+      function safeImg(url) {
+        var s = String(url || '');
+        return /^(https?:\/\/|\/)/.test(s) ? esc(s) : '';
+      }
+
+      function formatWhen(ms) {
+        var d = new Date(Number(ms) || Date.now());
+        var now = new Date();
+        var hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+        if (d.toDateString() === now.toDateString()) return hm;
+        return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear() + ' · ' + hm;
+      }
+
+      function shortWhen(ms) {
+        var d = new Date(Number(ms) || Date.now());
+        return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + ' ' +
+          String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      }
+
+      function sourceLabel(source) {
+        if (source === 'random.org') return 'Random.org';
+        if (source === 'local') return 'локальный рандом';
+        return '';
+      }
+
+      function isFinalSpin(entry) {
+        if (!entry) return false;
+        if (entry.final === true) return true;
+        if (entry.final === false) return false;
+        return entry.mode !== 'elimination' || Number(entry.remaining) <= 1;
+      }
+
+      function setHero(data) {
+        var name = data.userName || login;
+        document.getElementById('heroName').textContent = name;
+        document.getElementById('heroLogin').textContent = '@' + login;
+        document.getElementById('heroMetaName').textContent = name;
+        document.getElementById('heroMetaLogin').textContent = '@' + login;
+        var avatar = document.getElementById('heroAvatar');
+        if (data.avatar) {
+          avatar.innerHTML = '<img src="' + safeImg(data.avatar) + '" alt="" referrerpolicy="no-referrer" />';
+        } else {
+          avatar.textContent = initials(name);
+        }
+        var spins = Array.isArray(data.spins) ? data.spins : [];
+        var finals = spins.filter(isFinalSpin).length;
+        document.getElementById('statSpins').textContent = finals || (Number(data.wheelSpins) || 0);
+      }
+
+      function placeMarkup(item, rank, caption) {
+        var empty = !item || !item.code;
+        return '<div class="place place-' + rank + (empty ? ' is-empty' : '') + '">' +
+          '<div class="medal">' + rank + '</div>' +
+          '<div class="place-body">' +
+            '<div class="place-name" title="' + esc(empty ? '' : item.code) + '">' + esc(empty ? '—' : item.code) + '</div>' +
+            '<div class="place-caption">' + caption + '</div>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function spinMarkup(entry) {
+        var winner = entry.winner || null;
+        var prev = Array.isArray(entry.prev) ? entry.prev : [];
+        var second = prev[1] || null;
+        var third = prev[0] || null;
+        if (second && third && second.id && third.id && second.id === third.id) third = null;
+        if (third && winner && third.id && winner.id && third.id === winner.id) third = null;
+        if (second && winner && second.id && winner.id && second.id === winner.id) second = null;
+
+        var src = entry.randomSource === 'random.org' ? 'random.org' : (entry.randomSource === 'local' ? 'local' : '');
+        var srcTag = src ? '<span class="tag src-' + src + '">' + sourceLabel(src) + '</span>' : '';
+        var modeTag = entry.mode === 'elimination'
+          ? '<span class="tag mode">Выбывание' + (Number(entry.remaining) > 0 ? ' · осталось ' + esc(entry.remaining) : '') + '</span>' +
+            (isFinalSpin(entry) ? '' : '<span class="tag">шаг забега</span>')
+          : '<span class="tag">Обычный режим</span>';
+        var countTag = Number(entry.count) > 0 ? '<span class="tag">' + esc(entry.count) + ' вариантов</span>' : '';
+
+        return '<article class="spin-card">' +
+          '<div class="spin-head">' +
+            '<div class="spin-when">' + esc(formatWhen(entry.at)) + ' <span>· ' + esc(entry.userName || entry.user || login) + '</span></div>' +
+            '<div class="spin-tags">' + srcTag + modeTag + countTag + '</div>' +
+          '</div>' +
+          '<div class="places">' +
+            placeMarkup(winner, 1, '1 место · победитель') +
+            placeMarkup(second, 2, '2 место · перед победителем') +
+            placeMarkup(third, 3, '3 место · за два до победителя') +
+          '</div>' +
+        '</article>';
+      }
+
+      function renderSpins(data) {
+        var spins = Array.isArray(data.spins) ? data.spins : [];
+        var finals = spins.filter(isFinalSpin).length;
+        document.getElementById('listCount').textContent = spins.length;
+        document.getElementById('statSpins').textContent = finals;
+        document.getElementById('statElim').textContent = spins.filter(function (s) { return s && s.mode === 'elimination'; }).length;
+        document.getElementById('statLast').textContent = spins.length ? shortWhen(spins[0].at) : '—';
+
+        if (!spins.length) {
+          listEl.innerHTML = '<div class="state-box"><b>Прокрутов пока нет</b>Пользователь @' + esc(login) + ' ещё не крутил колесо.<br />' +
+            '<div class="back-row"><a class="ctrl-btn accent" href="wheel_beta.html">Открыть колесо</a></div></div>';
+          return;
+        }
+        listEl.innerHTML = spins.map(spinMarkup).join('');
+      }
+
+      function api(path) {
+        return fetch(path, { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (res) {
+            return res.json().catch(function () { return null; }).then(function (data) {
+              if (!res.ok || !data || data.ok === false) {
+                var err = new Error(data && data.error ? data.error : 'HTTP ' + res.status);
+                err.status = res.status;
+                throw err;
+              }
+              return data;
+            });
+          });
+      }
+
+      function loadMe() {
+        fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (d && d.authenticated && d.user) {
+              me = d.user;
+              document.getElementById('userChip').hidden = false;
+              document.getElementById('userChipName').textContent = me.displayName || me.login || '—';
+            }
+          })
+          .catch(function () {});
+      }
+
+      loadMe();
+
+      api('/api/wheel/history?login=' + encodeURIComponent(login))
+        .then(function (data) {
+          data.spins = Array.isArray(data.spins) ? data.spins : [];
+          setHero(data);
+          renderSpins(data);
+        })
+        .catch(function (err) {
+          document.getElementById('heroName').textContent = login;
+          document.getElementById('heroMetaName').textContent = login;
+          document.getElementById('heroMetaLogin').textContent = '@' + login;
+          if (err && err.status === 404) {
+            document.title = 'Пользователь не найден — MashApp';
+            listEl.innerHTML = '<div class="state-box"><b>Пользователь не найден</b>Аккаунта @' + esc(login) + ' не существует.<br />' +
+              '<div class="back-row"><a class="ctrl-btn accent" href="wheel_beta.html">К колесу</a><a class="ctrl-btn" href="index.html">На главную</a></div></div>';
+          } else {
+            listEl.innerHTML = '<div class="state-box"><b>Не удалось загрузить историю</b>Проверьте соединение и попробуйте обновить страницу.</div>';
+          }
+        });
+    })();
+  </script>
+<script src="mash_ui.js"></script>
+<script src="mash_fx.js"></script>
+</body>
+</html>

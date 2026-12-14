@@ -179,8 +179,17 @@
     background-size:cover; background-position:center;
   }
   .banner-shade { position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.42)); }
-  .banner-actions { position:absolute; top:10px; right:10px; display:flex; gap:6px; z-index:2; }
-  .banner-actions .btn { background:rgba(12,13,18,.72); border:1px solid rgba(255,255,255,.18); backdrop-filter:blur(8px); font-size:11px; padding:7px 11px; }
+  .banner-actions { position:absolute; top:8px; right:8px; display:flex; gap:6px; z-index:2; }
+  .banner-remove {
+    width:28px; height:28px; border-radius:50%; display:grid; place-items:center;
+    border:1px solid rgba(255,255,255,.22); background:rgba(10,10,14,.55); color:#fff;
+    font-size:12px; line-height:1; cursor:pointer; backdrop-filter:blur(8px);
+    opacity:.65; transition:opacity .15s ease, background .15s ease, transform .15s ease;
+  }
+  .banner-remove:hover { opacity:1; background:rgba(225,29,72,.8); transform:scale(1.05); }
+  .banner-remove[hidden] { display:none; }
+  .profile-banner { cursor:grab; touch-action:none; }
+  .profile-banner.is-dragging { cursor:grabbing; }
   .profile-head { position:relative; padding:0 22px 20px; }
   .profile-avatar {
     width:104px; height:104px; border-radius:50%; margin-top:-52px; position:relative;
@@ -310,10 +319,17 @@
     display:flex; justify-content:space-between; align-items:center;
     gap:10px; padding:8px 10px; border:1px solid var(--border);
     border-radius:10px; background:var(--panel2); margin-bottom:8px;
-    font-size:12px;
+    font-size:12px; color:inherit; text-decoration:none;
+    transition:border-color .15s ease, background .15s ease;
   }
+  .tierlist-item:hover { border-color:var(--accent); background:rgba(255,255,255,.045); }
+  .tierlist-main { display:flex; flex-direction:column; gap:2px; min-width:0; }
   .tierlist-title { font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .tierlist-meta { font-size:10px; color:var(--muted); }
+  .tierlist-arrow { color:var(--muted); font-weight:800; flex:0 0 auto; }
+  .tierlist-item:hover .tierlist-arrow { color:var(--accent); }
+  .tierlist-all { margin-left:auto; font-size:10px; font-weight:800; color:var(--accent); text-decoration:none; white-space:nowrap; }
+  .tierlist-all:hover { text-decoration:underline; }
   .widget-more { margin-top:8px; }
   .widget-toggle { width:100%; padding:7px 10px; border-radius:8px; border:1px solid var(--border); background:var(--panel3); color:var(--muted); font-size:10px; font-weight:800; }
   #profile-avatar:hover { filter:brightness(.6); }
@@ -503,6 +519,343 @@
   .search-card .add.added { background:var(--panel3); border:1px solid var(--border); color:var(--muted); }
   .search-empty { grid-column:1 / -1; padding:22px; text-align:center; color:var(--muted); font-size:12px; }
   .search-note { margin-top:10px; font-size:10px; color:var(--muted); text-align:right; }
+
+  /* ===== MashApp visual skin (только оформление) ===== */
+  :root {
+    --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+    --accent-glow: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  html { scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--accent) 35%, transparent) transparent; }
+  ::-webkit-scrollbar { width:8px; height:8px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:color-mix(in srgb, var(--accent) 34%, transparent); border-radius:999px; }
+  ::-webkit-scrollbar-thumb:hover { background:color-mix(in srgb, var(--accent) 58%, transparent); }
+  ::selection { background:color-mix(in srgb, var(--accent) 35%, transparent); color:#fff; }
+
+  body {
+    background:
+      radial-gradient(1100px 620px at 18% -10%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 62%),
+      radial-gradient(900px 520px at 92% 4%, rgba(96,165,250,.05), transparent 60%),
+      #0b0c10 !important;
+  }
+
+  .topbar {
+    background:rgba(18,19,24,.9) !important;
+    border-bottom-color:rgba(255,255,255,.08) !important;
+    box-shadow:0 10px 34px rgba(0,0,0,.35);
+  }
+  .home-link {
+    border-radius:12px;
+    background:rgba(255,255,255,.05);
+    transition:background .15s ease, border-color .15s ease, transform .15s ease;
+  }
+  .home-link:hover { background:rgba(255,255,255,.1); border-color:color-mix(in srgb, var(--accent) 45%, transparent); transform:translateY(-1px); }
+
+  .card, .panel, .side-block, .widget, .profile-card, .modal-card, .collection-tabs, .public-profile, .bio-actions, .save-confirm {
+    background:linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.012)) !important;
+    border-color:var(--border) !important;
+  }
+  .side-block, .widget, .profile-card, .modal-card {
+    position:relative;
+    box-shadow:0 18px 45px rgba(0,0,0,.24);
+  }
+  .side-block::before, .widget::before, .profile-card::before, .modal-card::before {
+    content:'';
+    position:absolute; left:0; right:0; top:0; height:1px; z-index:3;
+    background:linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 55%, transparent), transparent);
+    opacity:.55; pointer-events:none;
+  }
+  .side-block, .widget { border-radius:16px; }
+  .profile-card { border-radius:22px; }
+  .modal-card { border-radius:20px; }
+
+  .side-title::before {
+    content:''; width:7px; height:7px; border-radius:50%; flex:0 0 auto;
+    background:var(--accent); box-shadow:0 0 10px color-mix(in srgb, var(--accent) 75%, transparent);
+  }
+  .side-title { justify-content:flex-start; }
+  .side-title .chev { margin-left:auto; }
+
+  .profile-banner {
+    border-bottom:1px solid rgba(255,255,255,.08);
+    box-shadow:inset 0 -90px 120px rgba(0,0,0,.45);
+  }
+  .profile-avatar {
+    box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent), 0 16px 36px rgba(0,0,0,.45);
+  }
+  .status-bubble {
+    background:rgba(255,255,255,.04);
+    border-color:var(--border);
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .status-bubble:hover { border-color:color-mix(in srgb, var(--accent) 40%, var(--border)); background:rgba(255,255,255,.06); }
+  .badge-chip.accent { background:var(--accent-soft); border-color:color-mix(in srgb, var(--accent) 40%, transparent); }
+
+  .btn {
+    background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #000));
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:12px;
+    box-shadow:0 8px 20px color-mix(in srgb, var(--accent) 25%, transparent);
+    transition:filter .15s ease, transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover { filter:brightness(1.1); transform:translateY(-1px); box-shadow:0 12px 26px color-mix(in srgb, var(--accent) 32%, transparent); }
+  .btn.secondary, .btn.ghost, .icon-btn, .widget-toggle {
+    background:rgba(255,255,255,.04) !important;
+    border:1px solid var(--border) !important;
+    border-radius:12px;
+    box-shadow:none;
+  }
+  .btn.secondary:hover, .btn.ghost:hover, .icon-btn:hover, .widget-toggle:hover {
+    background:rgba(255,255,255,.08) !important;
+    border-color:color-mix(in srgb, var(--accent) 45%, var(--border)) !important;
+    transform:translateY(-1px);
+  }
+
+  .input, .admin-users-search, .nick-edit-frame {
+    background:rgba(0,0,0,.24) !important;
+    border-color:var(--border) !important;
+    transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .input:focus, .admin-users-search:focus, .nick-edit-frame:focus {
+    border-color:color-mix(in srgb, var(--accent) 60%, transparent) !important;
+    box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent) !important;
+    background:rgba(0,0,0,.34) !important;
+  }
+
+  .collection-tabs { border-radius:14px; }
+  .collection-tab { border-radius:10px; transition:background .15s ease, color .15s ease; }
+  .collection-tab.active {
+    background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #000)) !important;
+    box-shadow:0 6px 16px color-mix(in srgb, var(--accent) 24%, transparent);
+  }
+
+  .ach { border-radius:13px; background:rgba(255,255,255,.025); }
+  .ach-unlocked {
+    border-color:color-mix(in srgb, var(--accent) 70%, transparent);
+    background:var(--accent-soft);
+    box-shadow:0 0 18px color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+  .ach-card.unlocked { border-color:color-mix(in srgb, var(--accent) 70%, transparent); background:var(--accent-soft); }
+
+  .name-style.active, .filter-chip.active {
+    border-color:color-mix(in srgb, var(--accent) 55%, transparent);
+    background:var(--accent-soft);
+  }
+  .tierlist-item:hover { border-color:color-mix(in srgb, var(--accent) 45%, var(--border)); background:rgba(255,255,255,.045); }
+
+  .modal {
+    background:rgba(5,6,9,.72);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+  }
+
+  .search-card { background:rgba(0,0,0,.22); border-radius:12px; }
+  .search-card .add {
+    background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #000));
+    border-radius:8px;
+  }
+</style>
+<link rel="stylesheet" href="mash_ui.css">
+<style id="profile-compact-tabs">
+  /* ---------- компактный профиль ---------- */
+  .profile-layout { grid-template-columns: 232px minmax(0, 1fr) 292px; gap: 14px; }
+  .profile-card { border-radius: 16px; }
+  .profile-banner { height: 148px; }
+  .profile-head { padding: 0 18px 16px; }
+  .profile-avatar { width: 86px; height: 86px; margin-top: -43px; }
+  .side { gap: 10px; }
+  .side-block { padding: 12px; border-radius: 12px; }
+  .main-col { gap: 12px; }
+  .widgets-col { gap: 12px; }
+
+  /* ---------- навигация-вкладки ---------- */
+  .profile-nav {
+    grid-column: 1 / -1;
+    display: flex; gap: 6px; padding: 6px;
+    border: 1px solid var(--border); border-radius: 14px;
+    background: rgba(255, 255, 255, .03);
+  }
+  .profile-nav a {
+    flex: 1; text-align: center; padding: 9px 12px; border-radius: 10px;
+    font-size: 12.5px; font-weight: 700; color: var(--muted);
+    text-decoration: none; border: 1px solid transparent; transition: .15s ease;
+  }
+  .profile-nav a:hover { color: var(--text); background: rgba(255, 255, 255, .05); }
+  .profile-nav a.is-active { color: #fff; background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+
+  /* ---------- видимость блоков по вкладкам ---------- */
+  body[data-profile-tab="profile"] [data-tabs]:not([data-tabs~="profile"]) { display: none !important; }
+  body[data-profile-tab="collections"] [data-tabs]:not([data-tabs~="collections"]) { display: none !important; }
+  body[data-profile-tab="settings"] [data-tabs]:not([data-tabs~="settings"]) { display: none !important; }
+
+  /* на публичной странице профиля карточка только для просмотра */
+  body[data-profile-tab="profile"] .profile-banner { cursor: pointer; }
+  body[data-profile-tab="profile"] .profile-avatar { cursor: pointer; }
+  body[data-profile-tab="collections"] .profile-banner { cursor: default; }
+  body[data-preview="1"] #profile-avatar,
+  body[data-preview="1"] #profile-banner { pointer-events: none; }
+  body[data-preview="1"] .profile-nav { display: none !important; }
+
+  .profile-bio-text {
+    display: block; grid-column: 1 / -1; grid-row: 7; width: 100%; max-width: 100%; align-self: stretch; box-sizing: border-box;
+    margin: 10px 0 0; font-size: 12.5px; line-height: 1.5;
+    color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  /* статус — над именем, в свободной области под баннером */
+  #status-wrap { grid-column: 2 !important; grid-row: 1 !important; align-self: start; margin-top: 2px; }
+  #status-wrap #profile-status { font-size: 11.5px; padding: 6px 11px; }
+  .name-line { grid-column: 2 !important; grid-row: 2 !important; }
+
+  /* бейджи, дата и награды — под аватаром, по левому краю */
+  #profile-badges { grid-column: 1 / -1 !important; grid-row: 4 !important; }
+  .profile-meta { grid-column: 1 / -1 !important; grid-row: 5 !important; margin-top: 6px; }
+  #public-ach-list-line { grid-column: 1 / -1 !important; grid-row: 6 !important; }
+  #profile-settings { grid-row: 8 !important; }
+  .profile-head .bio-panel { grid-row: 9 !important; }
+  .profile-bio-text:empty { display: none; }
+
+  /* небольшие списки в виджетах */
+  .profile-mini-list { display: flex; flex-direction: column; gap: 6px; }
+  .profile-mini-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border-radius: 10px; font-size: 12px; color: inherit;
+    border: 1px solid rgba(255, 255, 255, .07);
+    background: rgba(255, 255, 255, .03); text-decoration: none;
+  }
+  .profile-mini-row:hover { border-color: rgba(225, 29, 72, .45); background: rgba(255, 255, 255, .05); }
+  .profile-mini-row b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .profile-mini-row span { color: var(--muted); font-size: 10.5px; flex: 0 0 auto; }
+  .side-block .profile-mini-row { padding: 7px 8px; font-size: 11.5px; }
+  .side-block .profile-mini-row span { font-size: 10px; }
+
+  .is-target { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
+
+  @media (max-width: 1180px) {
+    .profile-layout { grid-template-columns: 220px minmax(0, 1fr); }
+    .widgets-col { grid-column: 1 / -1; }
+  }
+  /* компактные действия в настройках */
+  .profile-actions-col--inline { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+  .profile-actions-col--inline .btn { width: auto !important; flex: 0 0 auto; padding: 8px 13px; border-radius: 9px; font-size: 11.5px; font-weight: 700; line-height: 1.15; }
+  #btn-save-profile { background: var(--accent); border-color: transparent; color: #fff; }
+  #btn-save-profile:hover { background: color-mix(in srgb, var(--accent) 82%, #fff); }
+  #btn-logout.danger { color: #fca5a5; border-color: rgba(248, 113, 113, .28); }
+  #btn-logout.danger:hover { background: rgba(248, 113, 113, .12); }
+
+  /* редактор баннера */
+  .banner-preview-hint {
+    position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+    padding: 4px 10px; border-radius: 999px; font-size: 10px; pointer-events: none;
+    background: rgba(8, 9, 14, .7); border: 1px solid rgba(255, 255, 255, .14);
+    color: rgba(255, 255, 255, .75); backdrop-filter: blur(6px);
+  }
+  #banner-preview-img { cursor: grab; touch-action: none; }
+  #banner-preview-img.is-panning { cursor: grabbing; }
+
+  /* статус */
+  .status-wrap { margin-top: 12px; }
+  .status-bubble {
+    display: inline-flex; align-items: center; gap: 8px; max-width: 100%;
+    padding: 9px 13px; border-radius: 10px; font-size: 12.5px; line-height: 1.35;
+    color: var(--text); border: 1px solid var(--border);
+    background: rgba(255, 255, 255, .035); box-shadow: none;
+  }
+  .status-bubble::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); opacity: .85; flex: 0 0 auto; }
+  body[data-profile-tab="profile"] #profile-status,
+  body[data-profile-tab="profile"] #profile-name { cursor: default; }
+  body[data-profile-tab="settings"] #profile-status { cursor: text; }
+  body[data-profile-tab="settings"] #profile-status:hover { border-color: rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .07); }
+  body[data-profile-tab="settings"] #profile-status:not(.placeholder)::after { content: ' ✎'; font-size: 10px; opacity: .45; }
+  .status-bubble.placeholder { color: var(--muted); font-style: normal; }
+  .status-bubble.placeholder::before { background: var(--muted); opacity: .5; }
+  .status-wrap.edited .status-bubble { border-color: var(--border); box-shadow: inset 3px 0 0 var(--accent); }
+  .status-bubble.status-edit-frame { display: block; resize: none; overflow: hidden; min-height: 38px; width: 100%; padding: 9px 12px; border-radius: 10px; background: rgba(255, 255, 255, .05); }
+  .status-bubble.status-edit-frame::before { content: none; }
+
+  /* О себе */
+  #edit-bio { display: block; width: 100%; max-width: 100%; box-sizing: border-box; resize: none; overflow-y: auto; overflow-x: hidden; min-height: 72px; padding: 12px 14px; line-height: 1.5; overflow-wrap: anywhere; word-break: break-word; }
+  .bio-panel { border-color: var(--border) !important; }
+  .bio-panel #edit-bio { border-color: var(--border) !important; box-shadow: none !important; }
+  .bio-panel #edit-bio:focus { border-color: rgba(255, 255, 255, .28) !important; box-shadow: 0 0 0 3px rgba(255, 255, 255, .05) !important; }
+
+  /* уведомление о несохранённых изменениях: без анимации */
+  .save-confirm {
+    padding: 8px 10px 8px 14px; border-radius: 12px; gap: 10px;
+    border: 1px solid rgba(255, 255, 255, .1); background: rgba(15, 16, 22, .94);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, .45); transition: none; opacity: 1;
+  }
+  .save-confirm::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: 0 0 auto; }
+  .save-confirm.shake { animation: none !important; box-shadow: 0 12px 34px rgba(0, 0, 0, .45) !important; }
+  .save-confirm .save-msg { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .72); }
+  .save-confirm .btn { font-size: 11px; padding: 6px 11px; border-radius: 8px; }
+
+  /* акцентные элементы вместо жёстко заданного розового */
+  .profile-mini-row:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+  .ach-unlocked, .ach-card.unlocked {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent) !important;
+    background: color-mix(in srgb, var(--accent) 12%, transparent) !important;
+    box-shadow: none !important;
+  }
+  .public-profile-tag.accent {
+    background: color-mix(in srgb, var(--accent) 16%, transparent) !important;
+    border-color: color-mix(in srgb, var(--accent) 30%, transparent) !important;
+  }
+
+  @media (max-width: 820px) {
+    .profile-layout { grid-template-columns: 1fr; }
+    .profile-banner { height: 128px; }
+    .profile-avatar { width: 74px; height: 74px; margin-top: -37px; }
+  }
+
+  /* ---------- чужой профиль ---------- */
+  body[data-foreign="1"] .profile-nav { display: none !important; }
+  body[data-foreign="1"] #btn-password,
+  body[data-foreign="1"] #btn-logout,
+  body[data-foreign="1"] #admin-side-block { display: none !important; }
+  .foreign-bar {
+    display: flex; align-items: center; gap: 8px;
+    max-width: 1400px; margin: 0 auto 10px; padding: 8px 12px;
+    border: 1px solid var(--border); border-radius: 12px;
+    background: rgba(255, 255, 255, .03);
+  }
+  .foreign-bar[hidden] { display: none; }
+  .foreign-bar .foreign-label { flex: 1; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .foreign-bar .btn { width: auto; padding: 7px 11px; font-size: 11px; }
+
+  /* ---------- друзья ---------- */
+  .friends-add { display: flex; gap: 6px; margin-bottom: 8px; }
+  .friends-add .input { height: 32px; padding: 0 9px; font-size: 12px; border-radius: 8px; }
+  .friends-add .btn { width: auto; padding: 0 11px; height: 32px; border-radius: 8px; font-size: 12px; }
+  .friends-requests { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .friend-request {
+    display: flex; align-items: center; gap: 6px; padding: 6px 8px;
+    border-radius: 8px; background: rgba(255, 255, 255, .04);
+    border: 1px solid var(--border); font-size: 11px;
+  }
+  .friend-request .friend-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .friend-actions { display: flex; gap: 4px; }
+  .friend-actions button {
+    width: 22px; height: 22px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--panel3); color: var(--text); font-size: 11px;
+  }
+  .friend-actions button:hover { border-color: var(--accent); }
+  .friends-list { display: flex; flex-direction: column; gap: 2px; }
+  .friend-row { display: flex; align-items: center; gap: 8px; padding: 6px 7px; border-radius: 8px; color: inherit; text-decoration: none; }
+  .friend-row:hover { background: rgba(255, 255, 255, .05); }
+  .friend-avatar {
+    width: 26px; height: 26px; border-radius: 50%; flex: 0 0 auto;
+    display: grid; place-items: center; font-size: 10px; font-weight: 800;
+    background: var(--panel3) center / cover no-repeat;
+    border: 1px solid rgba(255, 255, 255, .1);
+  }
+  .friend-info { min-width: 0; flex: 1; }
+  .friend-name { display: block; font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .friend-state { display: block; font-size: 9px; color: var(--muted); }
+  .friend-dot { width: 6px; height: 6px; border-radius: 50%; background: #4b5563; flex: 0 0 auto; }
+  .friend-dot.on { background: #22c55e; box-shadow: 0 0 6px rgba(34, 197, 94, .65); }
+  .friend-dot.idle { background: #f59e0b; }
+  .friend-dot.off { background: #4b5563; }
+  #friends-msg { min-height: 12px; font-size: 9.5px; color: var(--muted); margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -598,18 +951,30 @@
 
   <!-- ================= PROFILE ================= -->
   <section id="view-profile" hidden>
+    <div class="foreign-bar" id="foreign-bar" hidden>
+      <span class="foreign-label" id="foreign-label">Профиль</span>
+      <button class="btn small" id="foreign-friend" type="button" hidden>В друзья</button>
+      <a class="btn small" id="foreign-edit" href="#" hidden>Редактировать</a>
+      <a class="btn ghost small" id="foreign-back" href="authorize.html">Мой профиль</a>
+    </div>
     <div class="custom-wrap" id="custom-wrap">
       <canvas class="custom-canvas custom-canvas-bg" id="draw-canvas"></canvas>
       <div class="profile-layout">
 
+      <nav class="profile-nav" aria-label="Разделы профиля">
+        <a href="authorize.html" data-profile-link="profile">Профиль</a>
+        <a href="authorize_collection.html" data-profile-link="collections">Коллекции</a>
+        <a href="authorize_settings.html" data-profile-link="settings">Настройки</a>
+      </nav>
+
       <!-- sidebar -->
       <aside class="side">
-        <div class="side-block">
+        <div class="side-block" data-tabs="profile">
           <div class="side-title">Бейджик</div>
           <div class="widget-empty" id="badge-preview">Бейджик появится позже</div>
         </div>
 
-        <div class="side-block" id="admin-side-block" hidden>
+        <div class="side-block" id="admin-side-block" data-tabs="settings" hidden>
           <div class="side-title">Администрирование</div>
           <a class="btn" href="itogi_beta.html?return=2026" style="width:100%; display:block; text-align:center; text-decoration:none;">Панель Awards 2026</a>
           <div class="tiny muted" style="margin-top:6px;">Доступно главному администратору</div>
@@ -620,26 +985,46 @@
           </div>
         </div>
 
-        <div class="side-block">
+        <div class="side-block" data-tabs="settings">
           <div class="side-title">Стиль отображаемого имени</div>
           <div class="name-styles" id="name-styles"></div>
         </div>
 
-        <div class="side-block">
-          <div class="widget-title"><span id="w-tier-label">Мои Тир-листы</span><button class="add-game" data-add="tierlists" type="button" title="Добавить тир-лист" onclick="renderUserTierLists()">*</button></div>
+        <div class="side-block" data-tabs="profile collections">
+          <div class="widget-title"><span id="w-tier-label">Мои Тир-листы</span><a class="tierlist-all" id="tierlists-all" href="#" hidden>все →</a></div>
           <div id="widget-tierlists" class="tierlists-list"></div>
+        </div>
+
+        <div class="side-block" id="friends-block" data-tabs="profile collections">
+          <div class="side-title">Друзья <span class="limit" id="friends-count">0</span></div>
+          <div class="friends-add">
+            <input id="friend-login" class="input" placeholder="Логин" maxlength="32" autocomplete="off">
+            <button id="friend-add" class="btn small" type="button">+</button>
+          </div>
+          <div class="friends-requests" id="friends-incoming"></div>
+          <div class="friends-list" id="friends-list"></div>
+          <div id="friends-msg"></div>
+        </div>
+
+        <div class="side-block" data-tabs="profile collections">
+          <div class="side-title">Мои плейлисты</div>
+          <div class="profile-mini-list" id="profile-playlists"></div>
+        </div>
+
+        <div class="side-block" data-tabs="profile collections">
+          <div class="side-title">Мои прокруты</div>
+          <div class="profile-mini-list" id="profile-spins"></div>
         </div>
 
       </aside>
 
       <!-- main -->
       <section class="main-col">
-        <article class="profile-card">
+        <article class="profile-card" id="profile-main" data-tabs="profile settings">
           <div class="profile-banner" id="profile-banner">
             <div class="banner-shade"></div>
-            <div class="banner-actions">
-              <button class="btn" id="banner-upload" type="button">Фото или GIF</button>
-              <button class="btn" id="banner-clear" type="button">Убрать фото</button>
+            <div class="banner-actions" data-tabs="settings">
+              <button class="banner-remove" id="banner-clear" type="button" title="Убрать фото" aria-label="Убрать фото">✕</button>
             </div>
             <input type="file" id="banner-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
           </div>
@@ -647,11 +1032,11 @@
             <input type="file" id="avatar-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
             <div class="profile-avatar" id="profile-avatar">
               <span class="status-dot"></span>
-              <div class="avatar-hover-overlay" id="avatar-hover-overlay">
+              <div class="avatar-hover-overlay" id="avatar-hover-overlay" data-tabs="settings">
                 <div class="hover-label">Отображаемый профиль</div>
               </div>
             </div>
-            <div class="public-profile" id="public-profile" hidden>
+            <div class="public-profile" id="public-profile" data-tabs="settings" hidden>
               <div class="public-profile-head">
                 <div class="public-profile-avatar" id="public-avatar"></div>
                 <div class="public-profile-info">
@@ -669,7 +1054,7 @@
             </div>
             <p class="status-wrap" id="status-wrap">
               <span class="status-bubble" id="profile-status"></span>
-              <span class="status-actions">
+              <span class="status-actions" data-tabs="settings">
                 <button class="status-btn" id="status-edit" title="Изменить статус">✎</button>
                 <button class="status-btn" id="status-clear" title="Очистить статус">🗑</button>
               </span>
@@ -678,7 +1063,7 @@
               <h1 class="display-name" id="profile-name">Профиль</h1>
               <span class="login-tag" id="profile-login">@login</span>
             </div>
-            <div class="public-ach-list" id="public-ach-list-line" style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;"></div>
+            <div class="public-ach-list" id="public-ach-list-line" data-tabs="profile settings" style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;"></div>
             <div class="badges" id="profile-badges">
               <span class="badge-chip accent">Участник</span>
               <span class="badge-chip role-badge" id="profile-role" hidden></span>
@@ -689,9 +1074,17 @@
               </span>
             </div>
             <div class="profile-meta">В числе участников с <span id="profile-created">—</span></div>
+            <p class="profile-bio-text" id="profile-bio-text" data-tabs="profile collections"></p>
+
+            <div class="profile-actions-col profile-actions-col--inline" id="profile-settings" data-tabs="settings">
+              <button class="btn" id="btn-customizer" type="button">Кастомизация</button>
+              <button class="btn" id="btn-save-profile" type="button">Сохранить</button>
+              <button class="btn ghost" id="btn-password" type="button">Сменить пароль</button>
+              <button class="btn ghost danger" id="btn-logout" type="button">Выйти</button>
+            </div>
 
             <!-- О себе — перемещено под мета-информацию -->
-            <div class="panel bio-panel" style="margin-top:14px;">
+            <div class="panel bio-panel" data-tabs="settings" style="margin-top:14px;">
               <div class="panel-head"><span>О себе</span></div>
               <textarea class="input" id="edit-bio" maxlength="2000" placeholder="Расскажи о себе. Любимые жанры, игры, планы…"></textarea>
               <div class="save-row">
@@ -701,7 +1094,7 @@
           </div>
         </article>
 
-        <div class="panel">
+        <div class="panel" data-tabs="collections">
           <div class="panel-head"><span>Достижения</span><span class="soon">скоро</span></div>
           <div class="ach-grid" id="ach-grid"></div>
           <div class="ach-unlock" id="ach-unlock-text">Разблокировано: 0 из 12</div>
@@ -709,7 +1102,7 @@
       </section>
 
       <!-- widgets -->
-      <aside class="widgets-col">
+      <aside class="widgets-col" id="profile-widgets">
         <div class="widgets-head"><span>Ваши виджеты</span></div>
 
         <div class="collection-tabs" id="collection-tabs">
@@ -719,27 +1112,22 @@
         </div>
 
         <div class="widget">
-          <div class="widget-title"><span id="w-fav-label">Любимая игра</span><button class="add-game" data-add="favorite" type="button" title="Добавить игру">+</button></div>
+          <div class="widget-title"><span id="w-fav-label">Любимая игра</span><button class="add-game" data-tabs="settings" data-add="favorite" type="button" title="Добавить игру">+</button></div>
           <div id="widget-favorite"></div>
         </div>
 
         <div class="widget">
-          <div class="widget-title"><span id="w-favs-label">Советую пройти</span><span class="limit">до 20</span><button class="add-game" data-add="favorites" type="button" title="Добавить игру">+</button></div>
+          <div class="widget-title"><span id="w-favs-label">Советую пройти</span><span class="limit">до 20</span><button class="add-game" data-tabs="settings" data-add="favorites" type="button" title="Добавить игру">+</button></div>
           <div class="my-collection" id="widget-favorites"></div>
         </div>
 
         <div class="widget">
-          <div class="widget-title"><span id="w-wish-label">Мой вишлист</span><button class="add-game" data-add="wishlist" type="button" title="Добавить игру">+</button></div>
+          <div class="widget-title"><span id="w-wish-label">Мой вишлист</span><button class="add-game" data-tabs="settings" data-add="wishlist" type="button" title="Добавить игру">+</button></div>
           <div class="game-grid" id="widget-wishlist"></div>
         </div>
 
         <div class="igdb-note" id="source-note">Данные взяты с <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB</a></div>
 
-        <div class="profile-actions-col">
-          <button class="btn" id="btn-customizer" type="button">Кастомизация профиля</button>
-          <button class="btn ghost" id="btn-password" type="button">Сменить пароль</button>
-          <button class="btn ghost" id="btn-logout" type="button">Выйти из аккаунта</button>
-        </div>
       </aside>
 
       </div>
@@ -923,14 +1311,29 @@
     </div>
     <div class="modal-body">
       <div id="banner-preview-box" style="position:relative; width:100%; aspect-ratio:623/180; border-radius:12px; overflow:hidden; border:1px solid var(--border); background:#0a0b10;">
-        <img id="banner-preview-img" src="" alt="" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block;" />
-        <div id="banner-preview-dashed" hidden style="position:absolute; inset:0; border:2px dashed rgba(255,255,255,.7); border-radius:12px; pointer-events:none;"></div>
+        <div id="banner-preview-img" style="position:absolute; inset:0; background-color:#0a0b10; background-repeat:no-repeat; background-position:50% 50%;"></div>
+        <div class="banner-preview-hint">Перетащи мышью · колесо — масштаб</div>
       </div>
       <p class="msg" id="banner-preview-msg"></p>
     </div>
     <div class="modal-foot">
       <button class="btn ghost" type="button" data-close="banner-preview-modal">Отмена</button>
       <button class="btn" id="banner-preview-save" type="button">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PROFILE PREVIEW MODAL ================= -->
+<div class="modal" id="profile-preview-modal" hidden style="z-index:400;">
+  <div class="modal-card wide" style="max-width:min(1100px,94vw);height:min(86vh,820px);display:flex;flex-direction:column;">
+    <div class="modal-head">
+      <h2>Предпросмотр профиля</h2>
+      <button class="icon-btn" type="button" data-close="profile-preview-modal" title="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" style="padding:0;flex:1;min-height:0;background:#0a0b10;">
+      <iframe id="profile-preview-frame" title="Предпросмотр профиля" style="width:100%;height:100%;border:0;display:block;background:#0a0b10;"></iframe>
     </div>
   </div>
 </div>
@@ -999,7 +1402,7 @@
 </div>
 
 <div class="save-confirm" id="save-confirm" hidden>
-  <div class="save-msg">Не забудьте сохранить изменения!</div>
+  <div class="save-msg">Есть несохранённые изменения</div>
   <button class="btn ghost small" id="save-confirm-reset" type="button">Сброс</button>
   <button class="btn small save" id="save-confirm-save" type="button">Сохранить</button>
 </div>
@@ -1124,6 +1527,10 @@
   };
 
   let me = null;
+  let viewer = null;
+  let foreignLogin = '';
+  let canEditForeign = false;
+  let friendsData = null;
   let regColor = '#e11d48';
   let colorApply = null;          // callback for spectrum modal
   let spectrum = { h:349, s:1, v:0.88 };
@@ -1200,8 +1607,7 @@
   /* ---------- registration ---------- */
   function setRegColor(hex) {
     regColor = hex;
-    document.documentElement.style.setProperty('--accent', hex);
-    localStorage.setItem('mashapp_accent', hex);
+    applyAccent(hex);
     $('reg-color-chip').style.background = hex;
     $('reg-color-code').textContent = hex;
     const av = $('reg-avatar');
@@ -1294,7 +1700,7 @@
 
   function enterProfile(user) {
     me = Object.assign({
-      displayName:'', login:'', avatar:'', banner:'', bannerColor:'#e11d48', preferredColor:'#e11d48',
+      displayName:'', login:'', avatar:'', banner:'', bannerPos:'50% 50%', bannerZoom:1, bannerColor:'#e11d48', preferredColor:'#e11d48',
       bio:'', status:'', nameStyle:'default', widgets: emptyWidgets(), customization: emptyCustomization(), createdAt:null,
       achievements: [], achievementProgress: {}, role: 'Участник', isAdmin: false, tierLists: 0, wheelSpins: 0, participatedYear2026: false
     }, user || {});
@@ -1303,10 +1709,10 @@
     me.widgets = normalizeWidgets(me);
     me.customization = normalizeCustomization(me.customization);
     activeCat = 'games';
-    document.documentElement.style.setProperty('--accent', me.bannerColor || me.preferredColor || '#e11d48');
-    localStorage.setItem('mashapp_accent', me.bannerColor || me.preferredColor || '#e11d48');
+    applyAccent(me.preferredColor || me.bannerColor || '#e11d48', !foreignLogin);
     if (!me.displayName) me.displayName = me.login || '';
     $('edit-bio').value = me.bio || '';
+    autosizeTextarea($('edit-bio'), 220);
     renderNameStyles();
     syncCategoryTabs();
     renderProfile();
@@ -1396,18 +1802,337 @@
     sel.disabled = false;
   }
 
+  /* ---------- баннер: панорамирование и масштаб как в Discord ---------- */
+  const bannerSizeCache = new Map();
+  let bannerSaveTimer = 0;
+
+  function bannerClamp01(value, fallback) {
+    const n = Number(value);
+    if (!isFinite(n)) return fallback;
+    return Math.max(0, Math.min(100, n));
+  }
+
+  function bannerClampZoom(value) {
+    const n = Number(value);
+    if (!isFinite(n) || n <= 0) return 1;
+    return Math.max(1, Math.min(3, n));
+  }
+
+  function bannerParsePos(value) {
+    const m = /(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%/.exec(String(value || ''));
+    return m ? { x: bannerClamp01(m[1], 50), y: bannerClamp01(m[2], 50) } : { x: 50, y: 50 };
+  }
+
+  function bannerPosString(pos) {
+    return bannerClamp01(pos.x, 50).toFixed(1) + '% ' + bannerClamp01(pos.y, 50).toFixed(1) + '%';
+  }
+
+  function loadBannerSize(url, cb) {
+    if (!url) { cb(null); return; }
+    if (bannerSizeCache.has(url)) { cb(bannerSizeCache.get(url)); return; }
+    const img = new Image();
+    img.onload = () => {
+      const size = { w: img.naturalWidth || 1, h: img.naturalHeight || 1 };
+      bannerSizeCache.set(url, size);
+      cb(size);
+    };
+    img.onerror = () => cb(null);
+    img.src = url;
+  }
+
+  function bannerMetrics(el, size, zoom) {
+    if (!el || !size) return null;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const base = Math.max(rect.width / size.w, rect.height / size.h);
+    const z = bannerClampZoom(zoom);
+    const w = size.w * base * z;
+    const h = size.h * base * z;
+    return { rect: rect, w: w, h: h, overX: Math.max(0, w - rect.width), overY: Math.max(0, h - rect.height) };
+  }
+
+  function applyBannerBackground(el, url, pos, zoom) {
+    if (!el) return;
+    if (!url) {
+      el.style.backgroundImage = '';
+      el.style.backgroundSize = '';
+      el.style.backgroundPosition = '';
+      return;
+    }
+    el.style.backgroundImage = 'url("' + String(url).replace(/"/g, '%22') + '")';
+    el.style.backgroundRepeat = 'no-repeat';
+    el.style.backgroundPosition = pos || '50% 50%';
+    loadBannerSize(url, (size) => {
+      if (!size) return;
+      const m = bannerMetrics(el, size, zoom);
+      if (!m) return;
+      el.style.backgroundSize = m.w.toFixed(1) + 'px ' + m.h.toFixed(1) + 'px';
+    });
+  }
+
+  function refreshBannerViews() {
+    if (!me || !me.banner) return;
+    applyBannerBackground($('profile-banner'), me.banner, me.bannerPos, me.bannerZoom);
+    const modal = $('banner-preview-modal');
+    if (modal && !modal.hidden) {
+      applyBannerBackground($('banner-preview-img'), me.banner, me.bannerPos, me.bannerZoom);
+    }
+  }
+
+  function scheduleBannerSave() {
+    clearTimeout(bannerSaveTimer);
+    bannerSaveTimer = setTimeout(() => { saveNow().catch(() => {}); }, 650);
+  }
+
+  const STATUS_PHRASES = [
+    'О чём думаете?',
+    'Что нового?',
+    'Какой сегодня вайб?',
+    'Слушаю…',
+    'Настроение: чилл',
+    'Открыт к общению',
+    'Думаю о хорошем',
+    'Тут мог быть твой статус',
+    'Не беспокоить',
+    'В процессе чего-то важного',
+    'Пишу код и пью чай',
+    'Сегодня отличный день'
+  ];
+
+  function randomStatusPhrase(exclude) {
+    const list = exclude ? STATUS_PHRASES.filter((x) => x !== exclude) : STATUS_PHRASES;
+    return list[Math.floor(Math.random() * list.length)] || STATUS_PHRASES[0];
+  }
+
+  function isSettingsView() {
+    return /settings/i.test(location.pathname) || document.body.getAttribute('data-profile-tab') === 'settings';
+  }
+
+  // Единый акцент: основной цвет пользователя из регистрации.
+  function applyAccent(value, persist) {
+    const hex = /^#[0-9a-f]{6}$/i.test(String(value || '')) ? String(value).toLowerCase() : '#e11d48';
+    const n = parseInt(hex.slice(1), 16);
+    const r = (n >> 16) & 255;
+    const g = (n >> 8) & 255;
+    const b = n & 255;
+    const root = document.documentElement;
+    root.style.setProperty('--accent', hex);
+    root.style.setProperty('--accent-soft', 'rgba(' + r + ',' + g + ',' + b + ',.16)');
+    root.style.setProperty('--accent-glow', 'rgba(' + r + ',' + g + ',' + b + ',.30)');
+    root.style.setProperty('--mash-accent', hex);
+    root.style.setProperty('--mash-accent-rgb', r + ',' + g + ',' + b);
+    root.style.setProperty('--mash-accent-hover', 'rgb(' + Math.round(r * .82) + ',' + Math.round(g * .82) + ',' + Math.round(b * .82) + ')');
+    if (persist === false) return;
+    try { localStorage.setItem('mashapp_accent', hex); } catch (_) {}
+  }
+
+  function applyForeignMode() {
+    if (!foreignLogin) return;
+    document.body.setAttribute('data-foreign', '1');
+    document.title = 'Профиль @' + foreignLogin + ' — MashApp';
+    const isSettingsPage = /settings/i.test(location.pathname);
+    if (!(canEditForeign && isSettingsPage)) {
+      document.body.setAttribute('data-profile-tab', 'profile');
+    }
+    const bar = $('foreign-bar');
+    if (bar) bar.hidden = false;
+    const label = $('foreign-label');
+    if (label) label.textContent = 'Профиль @' + foreignLogin;
+    const edit = $('foreign-edit');
+    if (edit) {
+      edit.hidden = !canEditForeign;
+      edit.textContent = isSettingsPage ? 'К профилю' : 'Редактировать';
+      edit.href = isSettingsPage
+        ? 'authorize.html?user=' + encodeURIComponent(foreignLogin)
+        : 'authorize_settings.html?user=' + encodeURIComponent(foreignLogin);
+    }
+    const playlistsBlock = $('profile-playlists') ? $('profile-playlists').closest('.side-block') : null;
+    if (playlistsBlock) {
+      playlistsBlock.hidden = true;
+      playlistsBlock.style.display = 'none';
+    }
+    const friendsBlock = $('friends-block');
+    if (friendsBlock) {
+      friendsBlock.hidden = true;
+      friendsBlock.style.display = 'none';
+    }
+  }
+
+  function friendStateLabel(status) {
+    return status === 'online' ? 'В сети' : (status === 'inactive' ? 'Неактивен' : 'Не в сети');
+  }
+
+  function friendDotClass(status) {
+    return status === 'online' ? 'on' : (status === 'inactive' ? 'idle' : 'off');
+  }
+
+  function friendAvatarHtml(f) {
+    if (f.avatar) {
+      return '<span class="friend-avatar" style="background-image:url(&quot;' + escapeHtml(String(f.avatar).replace(/"/g, '%22')) + '&quot;)"></span>';
+    }
+    return '<span class="friend-avatar">' + escapeHtml(String(f.displayName || f.login || '?').trim().charAt(0).toUpperCase()) + '</span>';
+  }
+
+  function friendsMsg(text) {
+    const el = $('friends-msg');
+    if (!el) return;
+    el.textContent = text || '';
+    clearTimeout(window._friendsMsgTimer);
+    if (text) window._friendsMsgTimer = setTimeout(() => { el.textContent = ''; }, 3500);
+  }
+
+  function renderFriends() {
+    const list = $('friends-list');
+    const incoming = $('friends-incoming');
+    const count = $('friends-count');
+    if (!list || !incoming) return;
+    const data = friendsData || {};
+    const friends = Array.isArray(data.friends) ? data.friends : [];
+    const requests = Array.isArray(data.incoming) ? data.incoming : [];
+    const outgoing = Array.isArray(data.outgoing) ? data.outgoing : [];
+    if (count) count.textContent = String(friends.length);
+    incoming.innerHTML = requests.map((f) =>
+      '<div class="friend-request"><span class="friend-name">@' + escapeHtml(f.login) + '</span>' +
+      '<span class="friend-actions">' +
+      '<button type="button" data-friend-action="accept" data-login="' + escapeHtml(f.login) + '" title="Принять">✓</button>' +
+      '<button type="button" data-friend-action="decline" data-login="' + escapeHtml(f.login) + '" title="Отклонить">✕</button>' +
+      '</span></div>'
+    ).join('') + outgoing.map((f) =>
+      '<div class="friend-request"><span class="friend-name">Заявка: @' + escapeHtml(f.login) + '</span>' +
+      '<span class="friend-actions">' +
+      '<button type="button" data-friend-action="cancel" data-login="' + escapeHtml(f.login) + '" title="Отменить">✕</button>' +
+      '</span></div>'
+    ).join('');
+    if (!friends.length) {
+      list.innerHTML = '<div class="widget-empty">Пока нет друзей</div>';
+      return;
+    }
+    list.innerHTML = friends.map((f) =>
+      '<a class="friend-row" href="authorize.html?user=' + encodeURIComponent(f.login) + '">' +
+        friendAvatarHtml(f) +
+        '<span class="friend-info"><span class="friend-name">' + escapeHtml(f.displayName || f.login) + '</span>' +
+        '<span class="friend-state">' + friendStateLabel(f.status) + '</span></span>' +
+        '<span class="friend-dot ' + friendDotClass(f.status) + '"></span>' +
+      '</a>'
+    ).join('');
+  }
+
+  async function loadFriends() {
+    if (!me) return;
+    try {
+      const res = await fetch('/api/friends', { cache: 'no-store' });
+      if (!res.ok) return;
+      friendsData = await res.json();
+      if (!foreignLogin) renderFriends();
+      updateForeignFriendButton();
+    } catch (_) {}
+  }
+
+  async function friendPost(action, login) {
+    try {
+      const res = await fetch('/api/friends/' + action, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ login: login })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) friendsMsg(data.error || 'Не получилось');
+      else friendsMsg(action === 'request' ? 'Заявка отправлена' : action === 'accept' ? 'Теперь вы друзья' : action === 'remove' ? 'Удалён из друзей' : action === 'cancel' ? 'Заявка отменена' : 'Готово');
+      return data;
+    } catch (_) {
+      friendsMsg('Сеть недоступна');
+      return {};
+    }
+  }
+
+  function updateForeignFriendButton() {
+    const btn = $('foreign-friend');
+    if (!btn) return;
+    if (!foreignLogin) { btn.hidden = true; return; }
+    btn.hidden = false;
+    const data = friendsData || {};
+    const friends = Array.isArray(data.friends) ? data.friends : [];
+    const incoming = Array.isArray(data.incoming) ? data.incoming : [];
+    const outgoing = Array.isArray(data.outgoing) ? data.outgoing : [];
+    if (friends.some((f) => f.login === foreignLogin)) {
+      btn.textContent = 'В друзьях'; btn.disabled = true; btn.dataset.action = '';
+    } else if (incoming.some((f) => f.login === foreignLogin)) {
+      btn.textContent = 'Принять заявку'; btn.disabled = false; btn.dataset.action = 'accept';
+    } else if (outgoing.some((f) => f.login === foreignLogin)) {
+      btn.textContent = 'Заявка отправлена'; btn.disabled = true; btn.dataset.action = '';
+    } else {
+      btn.textContent = 'В друзья'; btn.disabled = false; btn.dataset.action = 'request';
+    }
+  }
+
+  (function bindFriends() {
+    const addBtn = $('friend-add');
+    const input = $('friend-login');
+    async function add() {
+      const login = (input && input.value || '').trim().toLowerCase();
+      if (!login) return;
+      await friendPost('request', login);
+      if (input) input.value = '';
+      await loadFriends();
+    }
+    if (addBtn) addBtn.addEventListener('click', add);
+    if (input) input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); add(); }
+    });
+    const requests = $('friends-incoming');
+    if (requests) requests.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-friend-action]');
+      if (!btn) return;
+      await friendPost(btn.dataset.friendAction, btn.dataset.login);
+      await loadFriends();
+    });
+    const foreignBtn = $('foreign-friend');
+    if (foreignBtn) foreignBtn.addEventListener('click', async () => {
+      const action = foreignBtn.dataset.action;
+      if (!action || !foreignLogin) return;
+      await friendPost(action, foreignLogin);
+      await loadFriends();
+    });
+  })();
+
+  setInterval(() => { if (!document.hidden && me) loadFriends(); }, 30000);
+  window.addEventListener('focus', () => { if (me) loadFriends(); });
+
+  // Сохранённый текст-заглушка не считается настоящим статусом.
+  function realStatus(value) {
+    const v = String(value || '').trim();
+    return STATUS_PHRASES.indexOf(v) >= 0 ? '' : v;
+  }
+
+  // Одиночные переносы строк склеиваем в поток по ширине, абзацы сохраняем.
+  function flowText(value) {
+    return String(value || '')
+      .replace(/\r\n?/g, '\n')
+      .split(/\n{2,}/)
+      .map((paragraph) => paragraph.split('\n').map((line) => line.trim()).filter(Boolean).join(' '))
+      .filter(Boolean)
+      .join('\n\n')
+      .trim();
+  }
+
   function renderProfile() {
     if (!me) return;
-    const color = me.bannerColor || me.preferredColor || '#e11d48';
-    document.documentElement.style.setProperty('--accent', color);
+    const bannerColor = me.bannerColor || me.preferredColor || '#e11d48';
+    const color = me.preferredColor || bannerColor;
+    applyAccent(color, !foreignLogin);
 
     const banner = $('profile-banner');
-    banner.style.backgroundColor = color;
+    banner.style.backgroundColor = bannerColor;
     if (me.banner) {
-      banner.style.backgroundImage = 'url("' + me.banner.replace(/"/g, '%22') + '")';
+      applyBannerBackground(banner, me.banner, me.bannerPos, me.bannerZoom);
     } else {
       banner.style.backgroundImage = 'linear-gradient(120deg, ' + color + ', #171821)';
+      banner.style.backgroundSize = '';
+      banner.style.backgroundPosition = 'center';
     }
+    const clearBtn = $('banner-clear');
+    if (clearBtn) clearBtn.hidden = !me.banner;
 
     const avatar = $('profile-avatar');
     const publicAvatar = $('public-avatar');
@@ -1432,7 +2157,7 @@
     }
 
     const bw = $('banner-swatch');
-    if (bw) bw.style.background = color;
+    if (bw) bw.style.background = bannerColor;
     const colorDot = $('badge-color-dot');
     const colorText = $('badge-color-text');
     const colorHex = $('badge-color-hex');
@@ -1473,6 +2198,16 @@
     name.className = 'display-name ' + styleClass(me.nameStyle);
     $('profile-login').textContent = '@' + (me.login || '');
 
+    const wheelHistoryBtn = $('btn-wheel-history');
+    if (wheelHistoryBtn) {
+      if (me.login) {
+        wheelHistoryBtn.href = 'wheel_beta_' + encodeURIComponent(String(me.login).toLowerCase());
+        wheelHistoryBtn.hidden = false;
+      } else {
+        wheelHistoryBtn.hidden = true;
+      }
+    }
+
     const roleEl = $('profile-role');
     if (roleEl) {
       const isAdmin = me.isAdmin === true || ['главный администратор', 'admin', 'administrator'].includes(String(me.role || '').toLowerCase());
@@ -1483,6 +2218,17 @@
         roleEl.hidden = true;
       }
     }
+    const badgePreview = $('badge-preview');
+    if (badgePreview) {
+      if (me.badge) {
+        badgePreview.textContent = me.badge;
+        badgePreview.classList.remove('widget-empty');
+      } else {
+        badgePreview.textContent = 'Бейджик появится позже';
+        badgePreview.classList.add('widget-empty');
+      }
+    }
+
     const adminBlock = $('admin-side-block');
     const isAdminUser = me.isAdmin === true || ['главный администратор', 'администратор', 'admin', 'administrator'].includes(String(me.role || '').toLowerCase());
     const isChief = String(me.role || '').toLowerCase().includes('главный');
@@ -1501,14 +2247,25 @@
     // Статус в виде пузыря (как на скрине 1)
     const statusWrap = $('status-wrap');
     const statusBubble = $('profile-status');
-    if (me.status && me.status.trim()) {
-      statusBubble.textContent = me.status;
+    const statusValue = realStatus(me.status);
+    if (statusValue) {
+      statusBubble.textContent = statusValue;
       statusBubble.classList.remove('placeholder');
       statusWrap.classList.add('edited');
-    } else {
-      statusBubble.textContent = 'О чём думаете?';
+      statusWrap.style.display = '';
+      statusWrap.hidden = false;
+    } else if (isSettingsView()) {
+      statusBubble.textContent = randomStatusPhrase();
       statusBubble.classList.add('placeholder');
       statusWrap.classList.remove('edited');
+      statusWrap.style.display = '';
+      statusWrap.hidden = false;
+    } else {
+      statusBubble.textContent = '';
+      statusBubble.classList.add('placeholder');
+      statusWrap.classList.remove('edited');
+      statusWrap.style.display = 'none';
+      statusWrap.hidden = true;
     }
 
     $('profile-created').textContent = formatDate(me.createdAt);
@@ -1516,11 +2273,69 @@
     // Достижения под ником (открытые, не более 6)
     renderPublicAchLine();
 
+    const bioText = $('profile-bio-text');
+    if (bioText) bioText.textContent = flowText(me.bio);
+
+    renderProfilePlaylists();
+    renderProfileSpins();
     renderWidgets();
     renderAchievements();
     checkAchievements();
     renderUserTierLists();
   }
+
+  function renderProfilePlaylists() {
+    const host = $('profile-playlists');
+    if (!host) return;
+    if (foreignLogin) { host.innerHTML = ''; return; }
+    let map = {};
+    try { map = JSON.parse(localStorage.getItem('mashapp_player_playlists_v2') || '{}') || {}; } catch (_) { map = {}; }
+    const items = Object.keys(map)
+      .map((id) => Object.assign({ id }, map[id] || {}))
+      .filter((p) => p && (p.name || p.title))
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    if (!items.length) {
+      host.innerHTML = '<div class="widget-empty">Плейлистов пока нет</div>';
+      return;
+    }
+    host.innerHTML = items.slice(0, 10).map((p) =>
+      '<a class="profile-mini-row" href="player.html?playlist=' + encodeURIComponent(p.id) + '"><b>' +
+      escapeHtml(p.name || p.title || 'Плейлист') + '</b><span>' + ((p.tracks || []).length) + ' трек.</span></a>'
+    ).join('');
+  }
+
+  async function renderProfileSpins() {
+    const host = $('profile-spins');
+    if (!host || !me || !me.login) return;
+    if (host.dataset.loaded === me.login) return;
+    host.dataset.loaded = me.login;
+    host.innerHTML = '<div class="widget-empty">Загружаем…</div>';
+    try {
+      const res = await fetch('/api/wheel/history?login=' + encodeURIComponent(me.login), { cache: 'no-store' });
+      const data = await res.json();
+      const spins = Array.isArray(data.spins) ? data.spins.slice(0, 6) : [];
+      const total = Number(data.wheelSpins) || spins.length;
+      if (!spins.length) {
+        host.innerHTML = '<div class="widget-empty">Прокрутов пока нет</div>';
+        return;
+      }
+      host.innerHTML = '<div class="profile-mini-row"><b>Всего прокрутов</b><span>' + total + '</span></div>' +
+        spins.map((s) => {
+          const code = (s.winner && (s.winner.code || s.winner.title)) || '—';
+          const when = s.at ? new Date(Number(s.at)).toLocaleDateString('ru-RU') : '';
+          return '<div class="profile-mini-row"><b>' + escapeHtml(code) + '</b><span>' + escapeHtml(when) + '</span></div>';
+        }).join('') +
+        '<a class="profile-mini-row" href="wheel_beta_' + encodeURIComponent(String(me.login).toLowerCase()) + '"><b>Вся история</b><span>→</span></a>';
+    } catch (_) {
+      host.dataset.loaded = '';
+      host.innerHTML = '<div class="widget-empty">Не удалось загрузить</div>';
+    }
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (!e.key || e.key === 'mashapp_player_playlists_v2') renderProfilePlaylists();
+  });
+  window.addEventListener('focus', renderProfilePlaylists);
 
   function makeStatusDot() {
     const dot = document.createElement('span');
@@ -1787,24 +2602,44 @@
     if (!me) return;
     const container = $('widget-tierlists');
     if (!container) return;
+    const login = String(foreignLogin || me.login || '').toLowerCase();
+    const page = login ? 'mashup_beta_' + encodeURIComponent(login) : '';
+    const allLink = $('tierlists-all');
+    if (allLink) {
+      allLink.href = page || '#';
+      allLink.hidden = !page;
+    }
+    if (!login) {
+      container.innerHTML = '<div class="widget-empty">Войдите, чтобы увидеть свои тир-листы</div>';
+      return;
+    }
     try {
-      const res = await fetch('/api/mashup/user-lists', { credentials: 'same-origin' });
+      const res = await fetch(
+        foreignLogin ? '/api/mashup/user-lists?login=' + encodeURIComponent(login) : '/api/mashup/user-lists',
+        { credentials: 'same-origin', cache: 'no-store' }
+      );
       if (!res.ok) {
         container.innerHTML = '<div class="widget-empty">Не удалось загрузить тир-листы</div>';
         return;
       }
       const data = await res.json();
-      const lists = data.lists || [];
+      const lists = Array.isArray(data.lists) ? data.lists : [];
       if (!lists.length) {
-        container.innerHTML = '<div class="widget-empty">У вас пока нет тир-листов</div>';
+        container.innerHTML = '<div class="widget-empty">' + (foreignLogin ? 'У пользователя пока нет тир-листов' : 'У вас пока нет тир-листов') + '</div>';
         return;
       }
       const listsHtml = lists.map(l => {
         const date = l.updatedAt ? new Date(l.updatedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) : '';
-        return '<div class="tierlist-item">' +
-          '<div class="tierlist-title">' + escapeHtml(l.title || 'Тир-лист') + '</div>' +
-          '<div class="tierlist-meta">' + escapeHtml(date) + '</div>' +
-          '</div>';
+        const count = Number(l.itemCount) || (l.data && l.data.items ? Object.keys(l.data.items).length : 0);
+        const meta = [date, count ? count + ' карт.' : ''].filter(Boolean).join(' · ');
+        const href = page + '?list=' + encodeURIComponent(l.id || '');
+        return '<a class="tierlist-item" href="' + href + '">' +
+          '<div class="tierlist-main">' +
+            '<div class="tierlist-title" title="' + escapeHtml(l.title || 'Тир-лист') + '">' + escapeHtml(l.title || 'Тир-лист') + '</div>' +
+            (meta ? '<div class="tierlist-meta">' + escapeHtml(meta) + '</div>' : '') +
+          '</div>' +
+          '<span class="tierlist-arrow">→</span>' +
+          '</a>';
       }).join('');
       container.innerHTML = listsHtml;
     } catch (e) {
@@ -1852,6 +2687,7 @@
   }
 
   function startNickEdit() {
+    if (document.body.getAttribute('data-profile-tab') !== 'settings') return;
     const h1 = $('profile-name');
     if (!h1 || !me) return;
     if (h1.dataset.editing === '1') return;
@@ -1908,17 +2744,18 @@
   }
 
   function startStatusEdit() {
+    if (document.body.getAttribute('data-profile-tab') !== 'settings') return;
     const bubble = $('profile-status');
     if (!bubble || !me) return;
     if (statusEditing) return;
     statusEditing = true;
     // Сохраняем оригинал для предпросмотра
-    origStatus = me.status || '';
+    origStatus = realStatus(me.status);
     const ta = document.createElement('textarea');
     ta.className = 'status-bubble status-edit-frame';
     ta.id = 'status-edit-frame';
     ta.value = origStatus;
-    ta.maxLength = 256;
+    ta.placeholder = randomStatusPhrase();
     ta.rows = 1;
     bubble.style.display = 'none';
     const wrap = bubble.parentNode;
@@ -1940,7 +2777,7 @@
             b.classList.remove('placeholder');
             if (wrap) wrap.classList.add('edited');
           } else {
-            b.textContent = 'О чём думаете?';
+            b.textContent = randomStatusPhrase();
             b.classList.add('placeholder');
             if (wrap) wrap.classList.remove('edited');
           }
@@ -1948,11 +2785,23 @@
         // Не вызываем scheduleSave() здесь — сохранение произойдет по кнопке "Сохранить" в save-confirm
       }
     };
-    const cancel = () => { statusEditing = false; const t = $('status-edit-frame'); if (t) t.remove(); const b = $('profile-status'); if (b) b.style.display = ''; };
+    const cancel = () => {
+      statusEditing = false;
+      const t = $('status-edit-frame');
+      if (t) t.remove();
+      const b = $('profile-status');
+      if (b) {
+        b.style.display = '';
+        if (!origStatus) { b.textContent = randomStatusPhrase(); b.classList.add('placeholder'); }
+      }
+    };
+    let wasEmpty = !ta.value.trim();
     ta.addEventListener('input', () => {
       origStatus = ta.value;
-      ta.style.height = 'auto';
-      ta.style.height = ta.scrollHeight + 'px';
+      const empty = !ta.value.trim();
+      if (empty && !wasEmpty) ta.placeholder = randomStatusPhrase();
+      wasEmpty = empty;
+      autosizeTextarea(ta, 180);
       scheduleSave();
     });
     ta.addEventListener('keydown', (e) => {
@@ -1960,12 +2809,19 @@
       if (e.key === 'Escape') { e.preventDefault(); cancel(); }
     });
     ta.addEventListener('blur', () => { if (statusEditing) commit(); });
-    setTimeout(() => { try { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; ta.focus(); } catch (err) {} }, 0);
+    setTimeout(() => { try { autosizeTextarea(ta, 180); ta.focus(); } catch (err) {} }, 0);
+  }
+
+  function autosizeTextarea(ta, maxHeight) {
+    if (!ta) return;
+    const limit = maxHeight || 420;
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(limit, Math.max(ta.scrollHeight, 34)) + 'px';
   }
 
   /* ---------- save ---------- */
   function profilePayload() {
-    return {
+    const payload = {
       displayName: currentDisplayName(),
       status: currentStatus(),
       bio: origBio,
@@ -1974,13 +2830,16 @@
       preferredColor: me.bannerColor,
       avatar: me.avatar,
       banner: me.banner,
+      bannerPos: me.bannerPos,
+      bannerZoom: me.bannerZoom,
       widgets: me.widgets,
       customization: me.customization,
       achievements: me.achievements,
       tierLists: me.tierLists,
-      wheelSpins: me.wheelSpins,
       participatedYear2026: me.participatedYear2026
     };
+    if (foreignLogin && canEditForeign) payload.targetLogin = foreignLogin;
+    return payload;
   }
 
   async function saveNow() {
@@ -2022,11 +2881,11 @@
     const bioTa = $('edit-bio');
 
     const curName = nickInp ? nickInp.value.trim() : (me.displayName || me.login || '').trim();
-    const curStatus = statusTa ? statusTa.value : (me.status || '');
+    const curStatus = statusTa ? statusTa.value : realStatus(me.status);
     const curBio = bioTa ? bioTa.value : (me.bio || '');
 
     const origName = (me.displayName || me.login || '').trim();
-    const origSt = me.status || '';
+    const origSt = realStatus(me.status);
     const origBio2 = me.bio || '';
 
     const hasChanges = curName !== origName || curStatus !== origSt || curBio !== origBio2;
@@ -2064,7 +2923,7 @@
     const wrap = $('status-wrap');
     if (wrap) wrap.classList.remove('edited');
     const b = $('profile-status');
-    if (b) { b.textContent = 'О чём думаете?'; b.classList.add('placeholder'); }
+    if (b) { b.textContent = randomStatusPhrase(); b.classList.add('placeholder'); }
     scheduleSave();
   });
 
@@ -2110,7 +2969,7 @@
           b.classList.remove('placeholder');
           if (wrap) wrap.classList.add('edited');
         } else {
-          b.textContent = 'О чём думаете?';
+          b.textContent = randomStatusPhrase();
           b.classList.add('placeholder');
           if (wrap) wrap.classList.remove('edited');
         }
@@ -2119,6 +2978,7 @@
 
     // Сброс био к последнему сохранённому
     $('edit-bio').value = me.bio || '';
+    autosizeTextarea($('edit-bio'), 220);
     const bioBar = $('bio-actions');
     if (bioBar) bioBar.classList.remove('show');
   });
@@ -2157,7 +3017,7 @@
       }
     }
   });
-  $('edit-bio').addEventListener('input', () => { if (me) { origBio = $('edit-bio').value; scheduleSave(); } });
+  $('edit-bio').addEventListener('input', () => { if (me) { origBio = $('edit-bio').value; autosizeTextarea($('edit-bio'), 220); scheduleSave(); } });
 
   $('bio-acts-save').addEventListener('click', async () => {
     if (!me) return;
@@ -2171,6 +3031,7 @@
     if (!me) return;
     origBio = me.bio;
     $('edit-bio').value = me.bio || '';
+    autosizeTextarea($('edit-bio'), 220);
     const b = $('bio-actions');
     if (b) b.classList.remove('show');
     const sc = $('save-confirm');
@@ -2258,21 +3119,21 @@
     {
       id: 'wheel-1',
       title: 'Один раз не лудоман',
-      desc: 'Прокрутите ваше первое колесо фортуны',
+      desc: 'Завершите первый полный прокрут колеса фортуны',
       icon: '🎰',
       condition: (me) => (me.wheelSpins || 0) >= 1
     },
     {
       id: 'wheel-5',
       title: 'Джонни Додеп',
-      desc: 'Прокрутите 5 колес фортуны',
+      desc: 'Завершите 5 полных прокрутов колеса (в выбывании считается забег до победителя)',
       icon: '🎡',
       condition: (me) => (me.wheelSpins || 0) >= 5
     },
     {
       id: 'wheel-10',
       title: 'Высокие ставки',
-      desc: 'Прокрутите 10 колес фортуны',
+      desc: 'Завершите 10 полных прокрутов колеса',
       icon: '🎲',
       condition: (me) => (me.wheelSpins || 0) >= 10
     },
@@ -2360,7 +3221,7 @@
 
   let achSaveTimer = null;
   function persistAchievements() {
-    if (!me) return;
+    if (!me || foreignLogin) return;
     clearTimeout(achSaveTimer);
     achSaveTimer = setTimeout(async () => {
       try {
@@ -2410,24 +3271,111 @@
     } catch (err) { setSaveError(err.message); }
   });
 
-  $('banner-upload').addEventListener('click', () => $('banner-file').click());
   $('banner-file').addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!file) return;
     try {
-      me.banner = await uploadFile(file);
-      renderProfile();
-      openBannerPreview(me.banner);
-      await saveNow();
+      const url = await uploadFile(file);
+      openBannerPreview(url);
     } catch (err) { setSaveError(err.message); }
   });
 
-  $('profile-avatar').addEventListener('click', () => { $('avatar-file').click(); });
-  $('profile-banner').addEventListener('click', () => { $('banner-file').click(); });
+  $('profile-avatar').addEventListener('click', () => {
+    if (foreignLogin) {
+      if (!canEditForeign) return;
+      if (/settings/i.test(location.pathname)) { $('avatar-file').click(); return; }
+      location.href = 'authorize_settings.html?user=' + encodeURIComponent(foreignLogin) + '#avatar';
+      return;
+    }
+    if (document.body.getAttribute('data-profile-tab') === 'profile') {
+      location.href = 'authorize_settings.html#avatar';
+      return;
+    }
+    $('avatar-file').click();
+  });
 
-  $('banner-clear').addEventListener('click', async () => {
+  const saveProfileBtn = $('btn-save-profile');
+  if (saveProfileBtn) saveProfileBtn.addEventListener('click', async () => {
+    await saveNow();
+    location.href = foreignLogin
+      ? 'authorize.html?user=' + encodeURIComponent(foreignLogin)
+      : 'authorize.html';
+  });
+
+  (function initBannerDrag() {
+    const banner = $('profile-banner');
+    if (!banner) return;
+    let dragging = false, moved = false;
+    let startX = 0, startY = 0;
+    let startPos = { x: 50, y: 50 };
+    let startZoom = 1;
+    const isProfileTab = () => document.body.getAttribute('data-profile-tab') === 'profile';
+    banner.addEventListener('pointerdown', (e) => {
+      if (!me || e.button !== 0) return;
+      if (foreignLogin && !canEditForeign) return;
+      if (e.target.closest && e.target.closest('#banner-clear')) return;
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      startPos = bannerParsePos(me.bannerPos);
+      startZoom = bannerClampZoom(me.bannerZoom);
+      banner.classList.add('is-dragging');
+      try { banner.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    banner.addEventListener('pointermove', (e) => {
+      if (!dragging || !me.banner) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+      moved = true;
+      loadBannerSize(me.banner, (size) => {
+        const m = bannerMetrics(banner, size, startZoom);
+        if (!m) return;
+        const pos = { x: startPos.x, y: startPos.y };
+        if (m.overX > 0) pos.x = startPos.x - (dx / m.overX) * 100;
+        if (m.overY > 0) pos.y = startPos.y - (dy / m.overY) * 100;
+        me.bannerPos = bannerPosString(pos);
+        refreshBannerViews();
+      });
+    });
+    function finish(e) {
+      if (!dragging) return;
+      dragging = false;
+      banner.classList.remove('is-dragging');
+      try { banner.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (moved && me.banner) {
+        scheduleBannerSave();
+      } else if (foreignLogin) {
+        if (!canEditForeign) return;
+        if (/settings/i.test(location.pathname)) $('banner-file').click();
+        else location.href = 'authorize_settings.html?user=' + encodeURIComponent(foreignLogin) + '#banner';
+      } else if (isProfileTab()) {
+        location.href = 'authorize_settings.html#banner';
+      } else {
+        $('banner-file').click();
+      }
+    }
+    banner.addEventListener('pointerup', finish);
+    banner.addEventListener('pointercancel', () => {
+      dragging = false;
+      banner.classList.remove('is-dragging');
+    });
+    banner.addEventListener('wheel', (e) => {
+      if (!me.banner) return;
+      e.preventDefault();
+      me.bannerZoom = bannerClampZoom((Number(me.bannerZoom) || 1) * (1 - e.deltaY * 0.0015));
+      refreshBannerViews();
+      scheduleBannerSave();
+    }, { passive: false });
+  })();
+
+  $('banner-clear').addEventListener('click', async (e) => {
+    e.stopPropagation();
     me.banner = '';
+    me.bannerPos = '50% 50%';
+    me.bannerZoom = 1;
     renderProfile();
     await saveNow();
   });
@@ -2592,65 +3540,74 @@
 
   /* ---------- banner preview ---------- */
   const BANNER_PREVIEW_IDEAL_SIZE = { w: 1230, h: 360 };
-  let bannerPrevDrag = null;
-  let bannerPrevOffset = { x: 0, y: 0 };
+  let bannerPreviewSnapshot = null;
 
   function openBannerPreview(url) {
     const modal = $('banner-preview-modal');
-    const img = $('banner-preview-img');
-    const dashed = $('banner-preview-dashed');
-    const box = $('banner-preview-box');
-    const msg = $('banner-preview-msg');
-    if (!modal || !img || !dashed || !box) return;
+    if (!modal || !url) return;
+    bannerPreviewSnapshot = { banner: me.banner, pos: me.bannerPos, zoom: me.bannerZoom };
     me.banner = url;
-    bannerPrevOffset = { x: 0, y: 0 };
-    img.style.transform = 'translate(0,0)';
-    img.onload = () => {
-      const br = box.getBoundingClientRect();
-      const dispW = Math.round(br.width);
-      const dispH = Math.round(br.height);
-      const imgAspect = img.naturalWidth / Math.max(1, img.naturalHeight);
-      const idealAspect = BANNER_PREVIEW_IDEAL_SIZE.w / Math.max(1, BANNER_PREVIEW_IDEAL_SIZE.h);
-      const boxAspect = dispW / Math.max(1, dispH);
-      const mismatch = Math.abs(imgAspect - idealAspect) > 0.02 || Math.abs(imgAspect - boxAspect) > 0.02;
-      dashed.hidden = !mismatch;
-      if (msg) msg.textContent = mismatch
-        ? 'Разрешение отличается от отображаемого (' + BANNER_PREVIEW_IDEAL_SIZE.w + '×' + BANNER_PREVIEW_IDEAL_SIZE.h + ') — пунктирная линия.'
-        : 'Разрешение совпадает с отображаемым.';
-      modal.hidden = false;
-    };
-    img.src = url;
-    if (msg) msg.textContent = '';
+    me.bannerPos = '50% 50%';
+    me.bannerZoom = 1;
+    renderProfile();
     modal.hidden = false;
+    refreshBannerViews();
   }
-  function closeBannerPreview() { const m = $('banner-preview-modal'); if (m) m.hidden = true; }
-  $('banner-preview-save').addEventListener('click', closeBannerPreview);
-  document.querySelectorAll('#banner-preview-modal [data-close]').forEach(b => b.addEventListener('click', () => closeBannerPreview()));
 
-  (function bindBannerPrevDrag() {
-    const box = document.getElementById('banner-preview-box');
+  function closeBannerPreview(restore) {
+    const modal = $('banner-preview-modal');
+    if (modal) modal.hidden = true;
+    if (restore && bannerPreviewSnapshot) {
+      me.banner = bannerPreviewSnapshot.banner;
+      me.bannerPos = bannerPreviewSnapshot.pos;
+      me.bannerZoom = bannerPreviewSnapshot.zoom;
+      renderProfile();
+    }
+    bannerPreviewSnapshot = null;
+  }
+
+  $('banner-preview-save').addEventListener('click', async () => {
+    await saveNow();
+    closeBannerPreview(false);
+  });
+  document.querySelectorAll('#banner-preview-modal [data-close]').forEach(b => b.addEventListener('click', () => closeBannerPreview(true)));
+
+  (function bindBannerPrevPan() {
+    const box = $('banner-preview-img');
     if (!box) return;
+    let drag = null;
     box.addEventListener('pointerdown', (e) => {
-      bannerPrevDrag = { x: e.clientX, y: e.clientY, ox: bannerPrevOffset.x, oy: bannerPrevOffset.y };
-      try { box.setPointerCapture(e.pointerId); } catch (err) {}
+      if (e.button !== 0 || !me.banner) return;
+      drag = { x: e.clientX, y: e.clientY, pos: bannerParsePos(me.bannerPos), zoom: bannerClampZoom(me.bannerZoom) };
+      box.classList.add('is-panning');
+      try { box.setPointerCapture(e.pointerId); } catch (_) {}
     });
     box.addEventListener('pointermove', (e) => {
-      if (!bannerPrevDrag) return;
-      const img = document.getElementById('banner-preview-img');
-      if (!img) return;
-      bannerPrevOffset.x = bannerPrevDrag.ox + (e.clientX - bannerPrevDrag.x);
-      bannerPrevOffset.y = bannerPrevDrag.oy + (e.clientY - bannerPrevDrag.y);
-      // clamping: картинка не убегает за границы коробки слишком далеко
-      const br = box.getBoundingClientRect();
-      const maxX = Math.max(0, (img.naturalWidth - br.width) / 2);
-      const maxY = Math.max(0, (img.naturalHeight - br.height) / 2);
-      bannerPrevOffset.x = Math.max(-maxX, Math.min(maxX, bannerPrevOffset.x));
-      bannerPrevOffset.y = Math.max(-maxY, Math.min(maxY, bannerPrevOffset.y));
-      img.style.transform = 'translate(' + bannerPrevOffset.x + 'px,' + bannerPrevOffset.y + 'px)';
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      loadBannerSize(me.banner, (size) => {
+        const m = bannerMetrics(box, size, drag.zoom);
+        if (!m) return;
+        const pos = { x: drag.pos.x, y: drag.pos.y };
+        if (m.overX > 0) pos.x = drag.pos.x - (dx / m.overX) * 100;
+        if (m.overY > 0) pos.y = drag.pos.y - (dy / m.overY) * 100;
+        me.bannerPos = bannerPosString(pos);
+        refreshBannerViews();
+      });
     });
-    const end = () => { bannerPrevDrag = null; };
+    const end = () => {
+      drag = null;
+      box.classList.remove('is-panning');
+    };
     box.addEventListener('pointerup', end);
     box.addEventListener('pointercancel', end);
+    box.addEventListener('wheel', (e) => {
+      if (!me.banner) return;
+      e.preventDefault();
+      me.bannerZoom = bannerClampZoom((Number(me.bannerZoom) || 1) * (1 - e.deltaY * 0.0015));
+      refreshBannerViews();
+    }, { passive: false });
   })();
 
   /* ---------- password ---------- */
@@ -3276,13 +4233,37 @@
     if (customState.mode) finishDrawing(false);
     $('custom-modal').hidden = false;
     updateCustomStatus();
+    openProfilePreview();
   });
 
   document.querySelectorAll('#custom-tabs [data-ctab]').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#custom-tabs [data-ctab]').forEach(b => b.classList.toggle('active', b === btn));
       document.querySelectorAll('#custom-modal .custom-pane').forEach(p => { p.hidden = p.dataset.cpane !== btn.dataset.ctab; });
+      if (btn.dataset.ctab === 'draw') openProfilePreview();
     });
+  });
+
+  async function openProfilePreview() {
+    const modal = $('profile-preview-modal');
+    const frame = $('profile-preview-frame');
+    if (!modal || !frame) return;
+    try { await saveNow(); } catch (_) {}
+    frame.src = 'authorize_preview.html?preview=1&t=' + Date.now();
+    modal.hidden = false;
+  }
+
+  function closeProfilePreview() {
+    const modal = $('profile-preview-modal');
+    const frame = $('profile-preview-frame');
+    if (modal) modal.hidden = true;
+    if (frame) frame.src = 'about:blank';
+  }
+
+  document.querySelectorAll('#profile-preview-modal [data-close]').forEach(b => b.addEventListener('click', closeProfilePreview));
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin) return;
+    if (e.data && e.data.type === 'close-profile-preview') closeProfilePreview();
   });
 
   $('start-bg-draw').addEventListener('click', () => {
@@ -4176,7 +5157,33 @@
     if (AUTH_IS_ITOGI) $('itogi-invite').hidden = false;
     const { ok, data, network } = await api('GET', '/api/auth/me');
     if (network) $('origin-warning').hidden = false;
-    if (ok && data.authenticated && data.user) { enterProfile(data.user); return; }
+    if (ok && data.authenticated && data.user) {
+      const sessionUser = data.user;
+      const requested = String(AUTH_PARAMS.get('user') || '').trim().toLowerCase();
+      if (requested && requested !== String(sessionUser.login || '').toLowerCase()) {
+        const chief = !!sessionUser.isAdmin && /главн/i.test(String(sessionUser.role || ''));
+        if (!chief && /settings|collection/i.test(location.pathname)) {
+          location.replace('authorize.html?user=' + encodeURIComponent(requested));
+          return;
+        }
+        try {
+          const res = await fetch('/api/user?login=' + encodeURIComponent(requested), { cache: 'no-store' });
+          const payload = await res.json();
+          if (res.ok && payload.ok && payload.user) {
+            viewer = sessionUser;
+            foreignLogin = String(payload.user.login || requested).toLowerCase();
+            canEditForeign = chief;
+            enterProfile(payload.user);
+            applyForeignMode();
+            loadFriends();
+            return;
+          }
+        } catch (_) {}
+      }
+      enterProfile(sessionUser);
+      loadFriends();
+      return;
+    }
     show('view-auth');
     if (AUTH_PARAMS.get('register') === '1') showAuthTab('register');
   })();
@@ -4189,5 +5196,38 @@
   bindHueDrag();
   bindRgbInputs();
 </script>
+<script>
+(function () {
+  var file = (location.pathname.split('/').pop() || '').toLowerCase();
+  var tab = file.indexOf('collection') >= 0 ? 'collections' : (file.indexOf('settings') >= 0 ? 'settings' : 'profile');
+  document.body.setAttribute('data-profile-tab', tab);
+  var preview = false;
+  try { preview = new URLSearchParams(location.search).get('preview') === '1'; } catch (e) {}
+  if (preview) {
+    document.body.setAttribute('data-preview', '1');
+    var badge = document.createElement('div');
+    badge.id = 'profile-preview-badge';
+    badge.textContent = 'Предпросмотр профиля';
+    badge.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9999;padding:6px 12px;border-radius:999px;background:rgba(10,11,16,.82);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;backdrop-filter:blur(8px);pointer-events:none;';
+    document.body.appendChild(badge);
+  }
+  document.querySelectorAll('.profile-nav a').forEach(function (a) {
+    a.classList.toggle('is-active', a.getAttribute('data-profile-link') === tab);
+  });
+
+  var hash = (location.hash || '').replace('#', '');
+  if (!hash) return;
+  var targetId = hash === 'avatar' ? 'profile-avatar' : (hash === 'banner' ? 'profile-banner' : hash);
+  var el = document.getElementById(targetId);
+  if (!el) return;
+  setTimeout(function () {
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.classList.add('is-target');
+    setTimeout(function () { el.classList.remove('is-target'); }, 2200);
+  }, 450);
+})();
+</script>
+<script src="mash_ui.js"></script>
+<script src="mash_fx.js"></script>
 </body>
 </html>

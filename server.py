@@ -4,10 +4,12 @@ import concurrent.futures
 import copy
 import html as htmllib
 import json
+import mimetypes
 import secrets
 import hashlib
 import re
 import os
+import posixpath
 import threading
 import time
 import uuid
@@ -20,6 +22,7 @@ PORT = 8080
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
 UPLOADS_DIR = ROOT / "uploads"
+MUSIC_CACHE_DIR = DATA_DIR / "music_cache"
 STATE_FILE = DATA_DIR / "state.json"
 
 ALLOWED_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
@@ -1223,6 +1226,713 @@ def _media_search_payload(query: str) -> dict:
     return {"ok": False, "error": "Неизвестный тип медиа"}
 
 
+# --- Music API (Deezer search + related artists + cached previews) ---
+_MUSIC_DL_LOCK = threading.Lock()
+_MUSIC_CACHE_LOCK = threading.Lock()
+_MUSIC_CACHE = {}
+
+
+def _music_cached(key: str, loader, ttl: int = 300):
+    stamp = time.time()
+    with _MUSIC_CACHE_LOCK:
+        hit = _MUSIC_CACHE.get(key)
+        if hit and hit[0] > stamp:
+            return copy.deepcopy(hit[1])
+    value = loader()
+    with _MUSIC_CACHE_LOCK:
+        if len(_MUSIC_CACHE) > 400:
+            _MUSIC_CACHE.clear()
+        _MUSIC_CACHE[key] = (stamp + (ttl if value else 45), value)
+    return copy.deepcopy(value)
+
+
+def _music_norm(value) -> str:
+    return re.sub(r"[^0-9a-zа-яё]+", "", str(value or "").casefold())
+
+
+_LOCAL_AUDIO = None
+_LOCAL_AUDIO_LOCK = threading.Lock()
+
+
+def _local_audio_index() -> list:
+    global _LOCAL_AUDIO
+    if _LOCAL_AUDIO is not None:
+        return _LOCAL_AUDIO
+    with _LOCAL_AUDIO_LOCK:
+        if _LOCAL_AUDIO is not None:
+            return _LOCAL_AUDIO
+        items = []
+        base = ROOT / "media"
+        if base.is_dir():
+            for path in sorted(base.rglob("*.mp3")):
+                rel = path.relative_to(ROOT).as_posix()
+                stem = path.stem
+                if " - " in stem:
+                    artist, title = stem.split(" - ", 1)
+                else:
+                    artist, title = "", stem
+                items.append({
+                    "path": "/" + quote(rel),
+                    "artist": artist.strip(),
+                    "title": title.strip(),
+                    "artist_key": _music_norm(artist),
+                    "title_key": _music_norm(title),
+                })
+        _LOCAL_AUDIO = items
+        return items
+
+
+def _local_audio_for(artist: str, title: str):
+    title_key = _music_norm(title)
+    if not title_key:
+        return None
+    artist_key = _music_norm(artist)
+    modifiers = ("slowed", "spedup", "remix", "instrumental", "live", "cover", "nightcore", "reverb", "8d", "extended", "edit", "acoustic")
+    best = None
+    for item in _local_audio_index():
+        item_title = item["title_key"]
+        if not item_title:
+            continue
+        if item_title == title_key:
+            score = 3
+        elif len(item_title) > 3 and item_title in title_key:
+            extra = title_key.replace(item_title, "", 1)
+            if any(mod in extra for mod in modifiers):
+                continue
+            score = 2
+        elif len(title_key) > 3 and title_key in item_title:
+            extra = item_title.replace(title_key, "", 1)
+            if any(mod in extra for mod in modifiers):
+                continue
+            score = 2
+        else:
+            continue
+        if artist_key and item["artist_key"]:
+            if item["artist_key"] in artist_key or artist_key in item["artist_key"]:
+                score += 3
+            else:
+                continue
+        if best is None or score > best[0]:
+            best = (score, item)
+    return best[1] if best else None
+
+
+def _dz_json(path: str, timeout: int = 9):
+    return _fetch_remote_json("https://api.deezer.com/" + str(path).lstrip("/"), timeout=timeout)
+
+
+# --- Audius: бесплатный API с полными треками (без ключа) ---
+_AUDIUS_HOSTS_AT = 0.0
+_AUDIUS_HOSTS = []
+_AUDIUS_DOWN_UNTIL = 0.0
+_AUDIUS_LOCK = threading.Lock()
+
+
+def _audius_available() -> bool:
+    return time.time() >= _AUDIUS_DOWN_UNTIL
+
+
+def _audius_mark_down(seconds: int = 900) -> None:
+    global _AUDIUS_DOWN_UNTIL
+    _AUDIUS_DOWN_UNTIL = time.time() + seconds
+
+
+def _audius_hosts():
+    global _AUDIUS_HOSTS_AT, _AUDIUS_HOSTS
+    stamp = time.time()
+    with _AUDIUS_LOCK:
+        if _AUDIUS_HOSTS and stamp - _AUDIUS_HOSTS_AT < 600:
+            return list(_AUDIUS_HOSTS)
+    hosts = []
+    try:
+        data = _fetch_remote_json("https://api.audius.co", timeout=4)
+        for row in (data.get("data") or []):
+            host = str(row or "").strip().rstrip("/")
+            if host.startswith("http://") or host.startswith("https://"):
+                hosts.append(host)
+    except Exception:
+        hosts = []
+    if not hosts:
+        hosts = ["https://api.audius.co"]
+    with _AUDIUS_LOCK:
+        _AUDIUS_HOSTS = hosts[:3]
+        _AUDIUS_HOSTS_AT = stamp
+    return list(_AUDIUS_HOSTS)
+
+
+def _audius_json(path: str, timeout: int = 5):
+    if not _audius_available():
+        return {}
+    last = None
+    for host in _audius_hosts():
+        try:
+            return _fetch_remote_json(host.rstrip("/") + path, timeout=timeout)
+        except Exception as exc:
+            last = exc
+    if last:
+        _audius_mark_down()
+    return {}
+
+
+def _audius_find(artist: str, title: str):
+    title_key = _music_norm(title)
+    artist_key = _music_norm(artist)
+    if not title_key:
+        return None
+    query = (str(artist or "").strip() + " " + str(title or "").strip()).strip()[:180]
+    data = _audius_json("/v1/tracks/search?query=" + quote(query) + "&app_name=MashApp&limit=12")
+    modifiers = ("slowed", "spedup", "remix", "instrumental", "live", "cover", "nightcore", "reverb", "8d", "extended", "edit", "acoustic", "reaction")
+    best = None
+    for row in (data.get("data") or []):
+        if not isinstance(row, dict) or row.get("is_streamable") is False:
+            continue
+        track_id = str(row.get("id") or "").strip()
+        row_title = str(row.get("title") or "").strip()
+        user = row.get("user") if isinstance(row.get("user"), dict) else {}
+        row_artist = str(user.get("name") or row.get("artist") or "").strip()
+        if not track_id or not row_title:
+            continue
+        row_title_key = _music_norm(row_title)
+        row_artist_key = _music_norm(row_artist)
+        if row_title_key == title_key:
+            score = 6
+        elif len(row_title_key) > 3 and (row_title_key in title_key or title_key in row_title_key):
+            extra = (row_title_key + title_key).replace(title_key, "", 1) if title_key in row_title_key else (row_title_key + title_key).replace(row_title_key, "", 1)
+            if any(mod in extra for mod in modifiers):
+                continue
+            score = 3
+        else:
+            continue
+        if artist_key and row_artist_key:
+            if row_artist_key == artist_key:
+                score += 5
+            elif row_artist_key in artist_key or artist_key in row_artist_key:
+                score += 3
+            else:
+                continue
+        elif artist_key and not row_artist_key:
+            continue
+        duration = as_int(row.get("duration"))
+        if duration and duration < 45:
+            continue
+        entry = {
+            "id": track_id,
+            "title": row_title,
+            "artist": row_artist,
+            "duration": duration,
+            "src": "/api/music/audius?id=" + quote(track_id),
+            "full": True,
+            "source": "audius",
+            "url": str(row.get("permalink") or row.get("link") or ""),
+        }
+        if best is None or score > best[0]:
+            best = (score, entry)
+    return best[1] if best else None
+
+
+def _audius_stream_url(track_id: str):
+    track_id = str(track_id or "").strip()
+    if not track_id or not _audius_available():
+        return ""
+    for host in _audius_hosts():
+        if host:
+            return host.rstrip("/") + "/v1/tracks/" + quote(track_id) + "/stream?app_name=MashApp"
+    return ""
+
+
+_AUDIUS_CACHE = {}
+_AUDIUS_CACHE_LOCK = threading.Lock()
+_AUDIUS_BUSY = threading.Lock()
+
+
+def _audius_full_track(artist: str, title: str):
+    artist = str(artist or "").strip()
+    title = str(title or "").strip()
+    if not title or not _audius_available():
+        return None
+    key = _music_norm(artist) + "|" + _music_norm(title)
+    stamp = time.time()
+    with _AUDIUS_CACHE_LOCK:
+        hit = _AUDIUS_CACHE.get(key)
+        if hit and hit[0] > stamp:
+            return hit[1]
+    # Одновременно ищем только один трек: зависший DNS не плодит потоки.
+    if not _AUDIUS_BUSY.acquire(blocking=False):
+        return None
+    try:
+        found = _audius_find(artist, title) or None
+    except Exception:
+        found = None
+    finally:
+        _AUDIUS_BUSY.release()
+    ttl = 1800 if found else 600
+    with _AUDIUS_CACHE_LOCK:
+        if len(_AUDIUS_CACHE) > 300:
+            _AUDIUS_CACHE.clear()
+        _AUDIUS_CACHE[key] = (stamp + ttl, found)
+    return found
+
+
+def _dz_artist(row) -> dict:
+    if not isinstance(row, dict):
+        return {}
+    rid = str(row.get("id") or "").strip()
+    name = str(row.get("name") or "").strip()
+    if not rid or not name:
+        return {}
+    cover = row.get("picture_xl") or row.get("picture_big") or row.get("picture_medium") or row.get("picture") or ""
+    return {
+        "id": rid,
+        "name": name,
+        "cover": str(cover or ""),
+        "coverSmall": str(row.get("picture_medium") or row.get("picture_small") or cover or ""),
+        "nbAlbum": as_int(row.get("nb_album")),
+        "fans": as_int(row.get("nb_fan")),
+        "url": str(row.get("link") or ""),
+        "source": "deezer",
+    }
+
+
+def _dz_track(row, reason: str = "") -> dict:
+    if not isinstance(row, dict):
+        return {}
+    rid = str(row.get("id") or "").strip()
+    title = str(row.get("title") or row.get("name") or "").strip()
+    if not rid or not title:
+        return {}
+    artist = row.get("artist") if isinstance(row.get("artist"), dict) else {}
+    album = row.get("album") if isinstance(row.get("album"), dict) else {}
+    cover = (
+        album.get("cover_xl") or album.get("cover_big") or album.get("cover_medium")
+        or artist.get("picture_xl") or artist.get("picture_big") or artist.get("picture_medium")
+        or ""
+    )
+    track = {
+        "id": "dz_" + rid,
+        "sourceId": rid,
+        "source": "deezer",
+        "title": title,
+        "artist": str(artist.get("name") or "").strip(),
+        "artistId": str(artist.get("id") or "").strip(),
+        "album": str(album.get("title") or "").strip(),
+        "cover": str(cover or ""),
+        "src": "/api/music/stream?id=" + rid,
+        "preview": str(row.get("preview") or ""),
+        "duration": as_int(row.get("duration")),
+        "bpm": float(row.get("bpm") or 0),
+        "rank": as_int(row.get("rank")),
+        "url": str(row.get("link") or ""),
+        "reason": reason,
+    }
+    local = _local_audio_for(track["artist"], track["title"])
+    if local:
+        track["src"] = local["path"]
+        track["full"] = True
+        track["local"] = True
+    return track
+
+
+def _dz_album(row) -> dict:
+    if not isinstance(row, dict):
+        return {}
+    rid = str(row.get("id") or "").strip()
+    title = str(row.get("title") or "").strip()
+    if not rid or not title:
+        return {}
+    artist = row.get("artist") if isinstance(row.get("artist"), dict) else {}
+    cover = row.get("cover_xl") or row.get("cover_big") or row.get("cover_medium") or row.get("cover") or ""
+    return {
+        "id": rid,
+        "title": title,
+        "artist": str(artist.get("name") or "").strip(),
+        "artistId": str(artist.get("id") or "").strip(),
+        "cover": str(cover or ""),
+        "nbTracks": as_int(row.get("nb_tracks")),
+        "year": _year_from_text(row.get("release_date")),
+        "url": str(row.get("link") or ""),
+        "source": "deezer",
+    }
+
+
+def _music_artist_match(query: str, artists: list):
+    qn = _music_norm(query)
+    if not qn:
+        return None
+    for artist in artists or []:
+        an = _music_norm(artist.get("name"))
+        if not an:
+            continue
+        if an == qn:
+            return artist
+        if len(qn) >= 5 and (an.startswith(qn) or (qn.startswith(an) and len(an) >= 4)):
+            return artist
+    return None
+
+
+def _music_search_payload_v2(query_string: str) -> dict:
+    try:
+        params = parse_qs(query_string)
+    except Exception:
+        params = {}
+    q = (params.get("q") or [""])[0].strip()[:160]
+    try:
+        limit = int((params.get("limit") or ["24"])[0])
+    except (TypeError, ValueError):
+        limit = 24
+    limit = max(4, min(limit, 40))
+    if not q:
+        return {"ok": True, "query": "", "mode": "empty", "tracks": [], "artists": [], "albums": [], "artist": None}
+
+    key = "music2|" + q.casefold() + "|" + str(limit)
+
+    def load():
+        raw_tracks, raw_artists, raw_albums = [], [], []
+        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+            futures = {
+                "tracks": pool.submit(_dz_json, "search?q=" + quote(q, safe="") + "&limit=" + str(limit)),
+                "artists": pool.submit(_dz_json, "search/artist?q=" + quote(q, safe="") + "&limit=6"),
+                "albums": pool.submit(_dz_json, "search/album?q=" + quote(q, safe="") + "&limit=6"),
+            }
+            try:
+                raw_tracks = (futures["tracks"].result() or {}).get("data") or []
+            except Exception:
+                raw_tracks = []
+            try:
+                raw_artists = (futures["artists"].result() or {}).get("data") or []
+            except Exception:
+                raw_artists = []
+            try:
+                raw_albums = (futures["albums"].result() or {}).get("data") or []
+            except Exception:
+                raw_albums = []
+
+        tracks = [t for t in (_dz_track(r) for r in raw_tracks) if t]
+        artists = [a for a in (_dz_artist(r) for r in raw_artists) if a]
+        albums = [a for a in (_dz_album(r) for r in raw_albums) if a]
+
+        match = _music_artist_match(q, artists)
+        if match and tracks:
+            exact = _music_norm(match.get("name")) == _music_norm(q)
+            weak = (match.get("fans") or 0) < 9000 and (match.get("nbAlbum") or 0) < 2
+            if weak:
+                first_title = _music_norm(tracks[0].get("title"))
+                if not exact or first_title == _music_norm(q):
+                    match = None
+        mode = "empty"
+        artist_spotlight = None
+        if match:
+            mode = "artist"
+            artist_spotlight = dict(match)
+            try:
+                info = _dz_json("artist/" + match["id"])
+                merged = _dz_artist(info)
+                if merged:
+                    merged["nbAlbum"] = merged.get("nbAlbum") or artist_spotlight.get("nbAlbum") or 0
+                    artist_spotlight = merged
+                top = _dz_json("artist/" + match["id"] + "/top?limit=" + str(limit))
+                top_tracks = [_dz_track(r) for r in ((top or {}).get("data") or [])]
+                top_tracks = [t for t in top_tracks if t]
+                if top_tracks:
+                    tracks = top_tracks
+            except Exception:
+                pass
+        elif tracks:
+            mode = "track"
+            anchor = tracks[0]
+            akey = _music_norm(anchor.get("artist"))
+            same = [t for t in tracks[1:] if akey and _music_norm(t.get("artist")) == akey]
+            other = [t for t in tracks[1:] if not akey or _music_norm(t.get("artist")) != akey]
+            more_by_artist = []
+            if anchor.get("artistId"):
+                artist_spotlight = {"id": anchor.get("artistId"), "name": anchor.get("artist"), "cover": "", "coverSmall": "", "nbAlbum": 0, "fans": 0, "url": "", "source": "deezer"}
+                try:
+                    info = _dz_json("artist/" + anchor["artistId"])
+                    merged = _dz_artist(info)
+                    if merged:
+                        artist_spotlight = merged
+                except Exception:
+                    pass
+                try:
+                    top = _dz_json("artist/" + anchor["artistId"] + "/top?limit=10")
+                    more_by_artist = [t for t in (_dz_track(r) for r in ((top or {}).get("data") or [])) if t]
+                except Exception:
+                    more_by_artist = []
+            anchor_seen = {anchor.get("id"), anchor.get("sourceId")}
+            extra = []
+            for t in more_by_artist + same + other:
+                if not t or t.get("id") in anchor_seen:
+                    continue
+                if t.get("sourceId") in anchor_seen:
+                    continue
+                anchor_seen.add(t.get("id"))
+                anchor_seen.add(t.get("sourceId"))
+                extra.append(t)
+            tracks = [anchor] + extra
+        elif artists:
+            mode = "artist"
+            artist_spotlight = dict(artists[0])
+            try:
+                top = _dz_json("artist/" + artist_spotlight["id"] + "/top?limit=" + str(limit))
+                tracks = [t for t in (_dz_track(r) for r in ((top or {}).get("data") or [])) if t]
+            except Exception:
+                pass
+        return {
+            "ok": True,
+            "query": q,
+            "mode": mode,
+            "artist": artist_spotlight,
+            "anchorId": tracks[0]["id"] if mode == "track" and tracks else "",
+            "tracks": tracks[:limit],
+            "artists": artists,
+            "albums": albums,
+            "source": "deezer",
+        }
+
+    return _music_cached(key, load, ttl=600)
+
+
+def _music_artist_payload(query_string: str) -> dict:
+    try:
+        params = parse_qs(query_string)
+    except Exception:
+        params = {}
+    artist_id = (params.get("id") or [""])[0].strip()
+    name = (params.get("name") or [""])[0].strip()[:160]
+    try:
+        limit = int((params.get("limit") or ["24"])[0])
+    except (TypeError, ValueError):
+        limit = 24
+    limit = max(4, min(limit, 40))
+    if not artist_id and not name:
+        return {"ok": False, "error": "Нужен id или name"}
+
+    key = "musicartist|" + artist_id + "|" + name.casefold() + "|" + str(limit)
+
+    def load():
+        if not artist_id:
+            try:
+                found = _dz_json("search/artist?q=" + quote(name, safe="") + "&limit=1")
+                rows = (found or {}).get("data") or []
+                aid = str((rows[0] or {}).get("id") or "") if rows else ""
+            except Exception:
+                aid = ""
+        else:
+            aid = artist_id
+        if not aid:
+            return {"ok": False, "error": "Исполнитель не найден"}
+        info, top, albums, related = {}, {}, {}, {}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            fs = {
+                "info": pool.submit(_dz_json, "artist/" + aid),
+                "top": pool.submit(_dz_json, "artist/" + aid + "/top?limit=" + str(limit)),
+                "albums": pool.submit(_dz_json, "artist/" + aid + "/albums?limit=12"),
+                "related": pool.submit(_dz_json, "artist/" + aid + "/related?limit=8"),
+            }
+            for k, fut in fs.items():
+                try:
+                    val = fut.result()
+                except Exception:
+                    val = {}
+                if k == "info":
+                    info = val
+                elif k == "top":
+                    top = val
+                elif k == "albums":
+                    albums = val
+                else:
+                    related = val
+        artist = _dz_artist(info)
+        tracks = [t for t in (_dz_track(r) for r in ((top or {}).get("data") or [])) if t]
+        album_rows = [a for a in (_dz_album(r) for r in ((albums or {}).get("data") or [])) if a]
+        rel = [a for a in (_dz_artist(r) for r in ((related or {}).get("data") or [])) if a]
+        return {
+            "ok": bool(artist),
+            "artist": artist,
+            "tracks": tracks,
+            "albums": album_rows,
+            "relatedArtists": rel,
+            "source": "deezer",
+        }
+
+    return _music_cached(key, load, ttl=600)
+
+
+def _music_recommendations_payload(query_string: str) -> dict:
+    try:
+        params = parse_qs(query_string)
+    except Exception:
+        params = {}
+    artist_id = (params.get("artistId") or [""])[0].strip()
+    artist_name = (params.get("artist") or [""])[0].strip()[:160]
+    track_id = (params.get("trackId") or [""])[0].strip()
+    track_name = (params.get("track") or [""])[0].strip()[:160]
+    try:
+        limit = int((params.get("limit") or ["12"])[0])
+    except (TypeError, ValueError):
+        limit = 12
+    limit = max(4, min(limit, 20))
+
+    key = "musicrec|" + artist_id + "|" + artist_name.casefold() + "|" + track_id + "|" + track_name.casefold() + "|" + str(limit)
+
+    def load():
+        seed_track = {}
+        seed_artist = {}
+        if track_id:
+            try:
+                row = _dz_json("track/" + re.sub(r"\D", "", track_id)[:20])
+                seed_track = _dz_track(row)
+                if isinstance(row, dict):
+                    seed_artist = _dz_artist(row.get("artist") or {})
+            except Exception:
+                seed_track = {}
+        if not seed_artist and artist_id:
+            try:
+                seed_artist = _dz_artist(_dz_json("artist/" + artist_id))
+            except Exception:
+                seed_artist = {}
+        if not seed_artist and artist_name:
+            try:
+                rows = (_dz_json("search/artist?q=" + quote(artist_name, safe="") + "&limit=1") or {}).get("data") or []
+                if rows:
+                    seed_artist = _dz_artist(rows[0])
+            except Exception:
+                seed_artist = {}
+        if not seed_track and track_name:
+            try:
+                rows = (_dz_json("search?q=" + quote(track_name, safe="") + "&limit=1") or {}).get("data") or []
+                if rows:
+                    seed_track = _dz_track(rows[0])
+                    if not seed_artist:
+                        seed_artist = _dz_artist((rows[0] or {}).get("artist") or {})
+            except Exception:
+                seed_track = {}
+
+        related, top = [], []
+        if seed_artist.get("id"):
+            try:
+                related = [a for a in (_dz_artist(r) for r in ((_dz_json("artist/" + seed_artist["id"] + "/related?limit=8") or {}).get("data") or [])) if a]
+            except Exception:
+                related = []
+            try:
+                top = [t for t in (_dz_track(r) for r in ((_dz_json("artist/" + seed_artist["id"] + "/top?limit=14") or {}).get("data") or [])) if t]
+            except Exception:
+                top = []
+
+        similar = []
+        seen = set()
+
+        def push(track, reason=""):
+            if not track or not track.get("id") or track["id"] in seen:
+                return
+            if track_id and track.get("sourceId") == re.sub(r"\D", "", track_id):
+                return
+            seen.add(track["id"])
+            if reason:
+                track["reason"] = reason
+            similar.append(track)
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+            futures = {}
+            for rel in related[:6]:
+                futures[rel["id"]] = (rel.get("name") or "", pool.submit(_dz_json, "artist/" + rel["id"] + "/top?limit=2"))
+            for rel_id, (rel_name, fut) in futures.items():
+                try:
+                    rows = (fut.result() or {}).get("data") or []
+                except Exception:
+                    rows = []
+                for row in rows:
+                    push(_dz_track(row), rel_name)
+                    if len(similar) >= limit:
+                        break
+                if len(similar) >= limit:
+                    break
+        for track in top:
+            push(track, seed_artist.get("name") or "")
+            if len(similar) >= limit:
+                break
+        if not similar and seed_artist.get("name"):
+            try:
+                rows = (_dz_json("search?q=" + quote(seed_artist["name"], safe="") + "&limit=" + str(limit + 4)) or {}).get("data") or []
+                for row in rows:
+                    push(_dz_track(row), seed_artist.get("name") or "")
+            except Exception:
+                pass
+
+        popular = []
+        if not seed_artist:
+            try:
+                rows = (_dz_json("chart/0/tracks?limit=" + str(limit)) or {}).get("data") or []
+                popular = [t for t in (_dz_track(r, "Популярно сейчас") for r in rows) if t]
+            except Exception:
+                popular = []
+
+        return {
+            "ok": True,
+            "seed": {"artist": seed_artist, "track": seed_track},
+            "relatedArtists": related[:8],
+            "similar": similar[:limit],
+            "popular": popular[:limit],
+            "source": "deezer",
+        }
+
+    return _music_cached(key, load, ttl=420)
+
+
+def _music_stream_file(track_id) -> Path:
+    safe = re.sub(r"\D", "", str(track_id or ""))[:20]
+    if not safe:
+        return None
+    MUSIC_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    target = MUSIC_CACHE_DIR / (safe + ".mp3")
+    try:
+        if target.exists() and target.stat().st_size > 1024:
+            return target
+    except OSError:
+        return None
+    with _MUSIC_DL_LOCK:
+        try:
+            if target.exists() and target.stat().st_size > 1024:
+                return target
+        except OSError:
+            pass
+        try:
+            data = _dz_json("track/" + safe, timeout=10)
+            preview = str((data or {}).get("preview") or "").strip()
+            if not preview.startswith("http"):
+                return None
+            req = urllib.request.Request(preview, headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+                "Accept": "audio/mpeg,audio/*;q=0.9,*/*;q=0.8",
+            })
+            tmp = target.with_suffix(".part")
+            with urllib.request.urlopen(req, timeout=25) as resp, open(tmp, "wb") as fh:
+                total = 0
+                while True:
+                    chunk = resp.read(65536)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > 16 * 1024 * 1024:
+                        raise ValueError("preview too large")
+                    fh.write(chunk)
+            if total < 1024:
+                try:
+                    tmp.unlink()
+                except OSError:
+                    pass
+                return None
+            tmp.replace(target)
+            return target
+        except Exception:
+            close = target.with_suffix(".part")
+            try:
+                if close.exists():
+                    close.unlink()
+            except OSError:
+                pass
+            return None
+
+
 # --- Authorization / profiles (separate from mashup/itogi protocol-4 sync) ---
 USERS_LOCK = threading.Lock()
 
@@ -1305,6 +2015,13 @@ def _is_admin(u) -> bool:
     return role in ("admin", "administrator", "главный администратор", "администратор")
 
 
+def _is_chief_admin(u) -> bool:
+    if not isinstance(u, dict):
+        return False
+    role = str(u.get("role") or "").strip().lower()
+    return role.startswith("главный") or role in ("chief administrator", "chief admin")
+
+
 def _public_user(u) -> dict:
     if not isinstance(u, dict):
         return {}
@@ -1316,6 +2033,8 @@ def _public_user(u) -> dict:
         "displayName": u.get("displayName") or u.get("login") or "",
         "avatar": u.get("avatar") or "",
         "banner": u.get("banner") or "",
+        "bannerPos": u.get("bannerPos") or "50% 50%",
+        "bannerZoom": float(u.get("bannerZoom") or 1),
         "bannerColor": u.get("bannerColor") or u.get("preferredColor") or "#e11d48",
         "preferredColor": u.get("preferredColor") or "#e11d48",
         "bio": u.get("bio") or "",
@@ -1389,6 +2108,23 @@ def _save_sessions_locked():
         tmp.replace(_sessions_path())
     except Exception:
         pass
+
+
+def _active_mashup_list_ids():
+    """ID списков, которые реально существуют в общем состоянии MashApp.
+
+    В tierlists.json остаются записи удалённых списков, поэтому для показа
+    профиля сверяемся с актуальным состоянием. None = фильтровать нечем.
+    """
+    try:
+        with STATE_LOCK:
+            state = _read_state()
+        data = _section_data(state.get("mashup"))
+        if not isinstance(data, dict) or not isinstance(data.get("lists"), list):
+            return None
+        return {str(l.get("id")) for l in data["lists"] if isinstance(l, dict) and l.get("id")}
+    except Exception:
+        return None
 
 
 def _load_tierlists():
@@ -1482,6 +2218,169 @@ def _find_user_by_login(login: str):
     return None
 
 
+def _friend_list(value) -> list:
+    if not isinstance(value, list):
+        return []
+    out = []
+    for item in value:
+        login = _norm_login(item)
+        if login and login not in out:
+            out.append(login)
+    return sorted(out)
+
+
+def _friends_payload(u) -> dict:
+    with USERS_LOCK:
+        users = _read_users()
+    by_login = {_norm_login(x.get("login")): x for x in users}
+    presence = {_norm_login(p.get("login")): p for p in _presence_snapshot()}
+    order = {"online": 0, "inactive": 1, "offline": 2}
+
+    def entry(login):
+        row = by_login.get(login)
+        if not row:
+            return None
+        live = presence.get(login) or {}
+        return {
+            "login": login,
+            "displayName": row.get("displayName") or login,
+            "avatar": row.get("avatar") or "",
+            "status": live.get("status") or "offline",
+            "page": live.get("page") or "",
+        }
+
+    friends = [x for x in (entry(l) for l in _friend_list(u.get("friends"))) if x]
+    friends.sort(key=lambda x: (order.get(x["status"], 3), str(x["displayName"]).casefold()))
+    incoming = [x for x in (entry(l) for l in _friend_list(u.get("friendIn"))) if x]
+    outgoing = [x for x in (entry(l) for l in _friend_list(u.get("friendOut"))) if x]
+    return {"ok": True, "friends": friends, "incoming": incoming, "outgoing": outgoing}
+
+
+def _handle_friend_action(handler, action: str):
+    u = _session_user(handler.headers)
+    if not u:
+        return 401, {"ok": False, "error": "Не авторизован"}
+    data = _read_json_body(handler)
+    target_login = _norm_login(data.get("login"))
+    my_login = _norm_login(u.get("login"))
+    if not target_login or target_login == my_login:
+        return 400, {"ok": False, "error": "Укажи логин другого пользователя"}
+    with USERS_LOCK:
+        users = _read_users()
+        mine = next((x for x in users if x.get("user_id") == u.get("user_id")), None)
+        target = next((x for x in users if _norm_login(x.get("login")) == target_login), None)
+        if not mine or not target:
+            return 404, {"ok": False, "error": "Пользователь не найден"}
+        mf = set(_friend_list(mine.get("friends")))
+        mi = set(_friend_list(mine.get("friendIn")))
+        mo = set(_friend_list(mine.get("friendOut")))
+        tf = set(_friend_list(target.get("friends")))
+        ti = set(_friend_list(target.get("friendIn")))
+        to = set(_friend_list(target.get("friendOut")))
+        if action == "request":
+            if target_login in mf:
+                return 409, {"ok": False, "error": "Уже в друзьях"}
+            if target_login in mi:
+                mf.add(target_login)
+                tf.add(my_login)
+                mi.discard(target_login)
+                to.discard(my_login)
+            elif target_login in mo:
+                return 200, {"ok": True, "already": True}
+            else:
+                mo.add(target_login)
+                ti.add(my_login)
+        elif action == "accept":
+            if target_login not in mi:
+                return 400, {"ok": False, "error": "Нет заявки"}
+            mf.add(target_login)
+            tf.add(my_login)
+            mi.discard(target_login)
+            to.discard(my_login)
+        elif action == "decline":
+            mi.discard(target_login)
+            to.discard(my_login)
+        elif action == "cancel":
+            mo.discard(target_login)
+            ti.discard(my_login)
+        elif action == "remove":
+            mf.discard(target_login)
+            tf.discard(my_login)
+        else:
+            return 400, {"ok": False, "error": "Неизвестное действие"}
+        mine["friends"] = sorted(mf)
+        mine["friendIn"] = sorted(mi)
+        mine["friendOut"] = sorted(mo)
+        target["friends"] = sorted(tf)
+        target["friendIn"] = sorted(ti)
+        target["friendOut"] = sorted(to)
+        _write_users(users)
+    return 200, {"ok": True}
+
+
+_PRESENCE_LOCK = threading.Lock()
+_PRESENCE = {}  # user_id -> {"login","displayName","avatar","page","at","lastActive"}
+_PRESENCE_TTL_MS = 120 * 1000
+_PRESENCE_INACTIVE_MS = 10 * 60 * 1000
+_PRESENCE_OFFLINE_MS = 30 * 60 * 1000
+
+
+def _presence_touch(user, page: str = "", idle_ms: int = 0) -> None:
+    if not isinstance(user, dict) or not user.get("user_id"):
+        return
+    uid = str(user.get("user_id"))
+    page = str(page or "")[:120]
+    stamp = now_ms()
+    idle = max(0, as_int(idle_ms))
+    with _PRESENCE_LOCK:
+        prev = _PRESENCE.get(uid) or {}
+        prev_last = as_int(prev.get("lastActive") or 0)
+        # Несколько вкладок одного пользователя: активность общая.
+        # Берём самую свежую активность, а страницу — у активной вкладки.
+        last_active = max(prev_last, stamp - idle)
+        if stamp - last_active > _PRESENCE_OFFLINE_MS:
+            _PRESENCE.pop(uid, None)
+            return
+        if idle <= 90 * 1000 and page:
+            prev_page = page
+        else:
+            prev_page = prev.get("page") or page
+        _PRESENCE[uid] = {
+            "userId": uid,
+            "login": user.get("login") or "",
+            "displayName": user.get("displayName") or user.get("login") or "",
+            "avatar": user.get("avatar") or "",
+            "page": prev_page,
+            "at": stamp,
+            "lastActive": last_active,
+        }
+
+
+def _presence_remove(user_id) -> None:
+    uid = str(user_id or "")
+    if not uid:
+        return
+    with _PRESENCE_LOCK:
+        _PRESENCE.pop(uid, None)
+
+
+def _presence_snapshot() -> list:
+    stamp = now_ms()
+    rows = []
+    with _PRESENCE_LOCK:
+        for uid in list(_PRESENCE):
+            entry = _PRESENCE[uid]
+            idle = stamp - as_int(entry.get("lastActive") or entry.get("at"))
+            if stamp - as_int(entry.get("at")) > _PRESENCE_TTL_MS or idle > _PRESENCE_OFFLINE_MS:
+                _PRESENCE.pop(uid, None)
+                continue
+            entry["status"] = "inactive" if idle > _PRESENCE_INACTIVE_MS else "online"
+            entry["idleMs"] = idle
+            rows.append({k: entry.get(k) for k in ("userId", "login", "displayName", "avatar", "page", "status", "idleMs")})
+    rows.sort(key=lambda v: (v.get("status") != "online", v.get("login") or ""))
+    return rows
+
+
 def _read_json_body(handler) -> dict:
     try:
         n = int(handler.headers.get("Content-Length", "0") or 0)
@@ -1498,7 +2397,7 @@ def _read_json_body(handler) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-_PROFILE_FIELDS = ("displayName", "avatar", "banner", "bannerColor", "preferredColor", "bio", "status", "nameStyle", "badge", "achievements", "achievementProgress", "tierLists", "wheelSpins")
+_PROFILE_FIELDS = ("displayName", "avatar", "banner", "bannerPos", "bannerZoom", "bannerColor", "preferredColor", "bio", "status", "nameStyle", "badge", "achievements", "achievementProgress", "tierLists")
 
 
 def _apply_profile(u: dict, data: dict) -> dict:
@@ -1507,6 +2406,19 @@ def _apply_profile(u: dict, data: dict) -> dict:
             continue
         if key in ("bannerColor", "preferredColor"):
             u[key] = _clean_color(data.get(key), u.get(key) or "#e11d48")
+        elif key == "bannerPos":
+            raw = str(data.get(key) or "").strip()
+            m = re.fullmatch(r"(\d{1,3}(?:\.\d+)?)% (\d{1,3}(?:\.\d+)?)%", raw)
+            if m and 0 <= float(m.group(1)) <= 100 and 0 <= float(m.group(2)) <= 100:
+                u[key] = raw
+            else:
+                u[key] = "50% 50%"
+        elif key == "bannerZoom":
+            try:
+                zoom = float(data.get(key))
+            except (TypeError, ValueError):
+                zoom = 1.0
+            u[key] = round(max(1.0, min(3.0, zoom)), 3)
         elif key == "nameStyle":
             v = str(data.get(key) or "default")
             u[key] = v if v in _ALLOWED_NAME_STYLES else "default"
@@ -1652,6 +2564,9 @@ def _handle_auth(handler, path: str, method: str):
                 "favoriteGame": None,
                 "favoriteGames": [],
                 "wishlist": [],
+                "friends": [],
+                "friendIn": [],
+                "friendOut": [],
                 "widgets": _default_widgets(),
                 "customization": _default_customization(),
                 "profileComplete": False,
@@ -1697,6 +2612,9 @@ def _handle_auth(handler, path: str, method: str):
         return 404, {"ok": False, "error": "Пользователь не найден"}, None
 
     if path == "/api/auth/logout" and method == "POST":
+        _u = _session_user(handler.headers)
+        if _u:
+            _presence_remove(_u.get("user_id"))
         _drop_session(_auth_token(handler.headers))
         return 200, {"ok": True}, ""
 
@@ -1707,15 +2625,34 @@ def _handle_auth(handler, path: str, method: str):
             return 200, {"ok": True, "authenticated": False, "user": None}, None
         return 200, {"ok": True, "authenticated": True, "user": _public_user(u)}, None
 
+    if path == "/api/presence":
+        u = _session_user(handler.headers)
+        if method == "POST":
+            data = _read_json_body(handler)
+            if data.get("leave"):
+                if u:
+                    _presence_remove(u.get("user_id"))
+            else:
+                _presence_touch(u, str(data.get("page") or ""), data.get("idleMs") or 0)
+        return 200, {"ok": True, "users": _presence_snapshot(), "self": (u.get("login") if u else "")}, None
+
     if path == "/api/auth/profile" and method in ("PATCH", "POST"):
         u = _session_user(handler.headers)
         if not u:
             return 401, {"ok": False, "error": "Не авторизован"}, None
         data = _read_json_body(handler)
+        target = u
+        wanted = _norm_login(data.get("targetLogin"))
+        if wanted and wanted != _norm_login(u.get("login")):
+            if not _is_chief_admin(u):
+                return 403, {"ok": False, "error": "Редактировать чужой профиль может только главный администратор"}, None
+            target = _find_user_by_login(wanted)
+            if not target:
+                return 404, {"ok": False, "error": "Пользователь не найден"}, None
         with USERS_LOCK:
             users = _read_users()
             for i, cur in enumerate(users):
-                if cur.get("user_id") == u.get("user_id"):
+                if cur.get("user_id") == target.get("user_id"):
                     cur = _apply_profile(cur, data)
                     cur["profileComplete"] = True
                     users[i] = cur
@@ -2546,7 +3483,7 @@ def _itogi_search_payload(query_string: str) -> dict:
     return {"ok": True, "kind": kind, "items": items, "note": note}
 
 
-def _itogi_preview_payload(query_string: str) -> dict:
+def _itogi_preview_audio(query_string: str) -> dict:
     params = parse_qs(query_string or "")
     nom_id = (params.get("nomination") or [""])[0]
     title = " ".join((params.get("title") or [""])[0].split())[:120]
@@ -2653,6 +3590,153 @@ def _itogi_preview_payload(query_string: str) -> dict:
         return {"ok": False, "error": "Превью не найдено"}
     except Exception:
         return {"ok": False, "error": "Сервис превью недоступен"}
+
+
+def _itogi_visual_url(value: str) -> str:
+    url = str(value or "").strip()
+    if url.startswith("//"):
+        url = "https:" + url
+    if url.startswith("http://"):
+        url = "https://" + url[len("http://"):]
+    return url if url.startswith("https://") else ""
+
+
+def _itogi_preview_visual(query_string: str) -> dict:
+    params = parse_qs(query_string or "")
+    nom_id = (params.get("nomination") or [""])[0]
+    title = " ".join((params.get("title") or [""])[0].split())[:120]
+    source_id = str((params.get("sourceId") or [""])[0] or "").strip()[:500]
+    chapter = None
+    nom = None
+    for ch, n in _itogi_2026_nominations():
+        if n.get("id") == nom_id:
+            chapter, nom = ch, n
+            break
+    if not nom or not title:
+        return {}
+    kind = _search_kind_for(chapter, nom)
+    if kind not in ("music", "artist"):
+        return {}
+    if _looks_like_url(source_id):
+        try:
+            resolved = _resolve_music_link(source_id, artist_kind=(kind == "artist"))
+            if resolved and resolved.get("title"):
+                title = resolved["title"]
+        except Exception:
+            pass
+
+    artist_hint = ""
+    track_title = title
+    if " — " in title:
+        artist_hint, track_title = [x.strip() for x in title.split(" — ", 1)]
+    elif " - " in title:
+        artist_hint, track_title = [x.strip() for x in title.split(" - ", 1)]
+
+    out = {
+        "mediaKind": kind,
+        "artist": artist_hint,
+        "track": track_title,
+        "cover": "",
+        "artistCover": "",
+    }
+
+    def score_row(row: dict) -> int:
+        name_key = _nominee_key(
+            str(((row.get("artist") or {}).get("name")) or row.get("artistName") or "")
+            + " " + str(row.get("title") or row.get("trackName") or "")
+        )
+        q_key = _nominee_key(title)
+        return sum(1 for token in q_key.split() if len(token) > 1 and token in name_key)
+
+    if kind == "artist":
+        try:
+            found = _http_json("https://api.deezer.com/search/artist?limit=6&q=" + quote(title))
+            artists = found.get("data") or []
+            best = None
+            q_key = _nominee_key(title)
+            for artist in artists:
+                name_key = _nominee_key(str(artist.get("name") or ""))
+                score = sum(1 for token in q_key.split() if len(token) > 1 and token in name_key)
+                if best is None or score > best[0]:
+                    best = (score, artist)
+            if best and best[1]:
+                artist = best[1]
+                out["artist"] = str(artist.get("name") or title)
+                out["artistCover"] = _itogi_visual_url(
+                    artist.get("picture_xl") or artist.get("picture_big") or artist.get("picture_medium") or ""
+                )
+        except Exception:
+            pass
+        if not out["artistCover"]:
+            try:
+                rows = _itunes_rows(out["artist"] or title, entity="song", limit=10)
+                for row in rows:
+                    art = _itogi_visual_url(str(row.get("artworkUrl100") or ""))
+                    if art:
+                        out["artistCover"] = art.replace("100x100", "600x600")
+                        break
+            except Exception:
+                pass
+        return out
+
+    try:
+        found = _http_json("https://api.deezer.com/search?limit=8&q=" + quote(title))
+        rows = found.get("data") or []
+        best = None
+        for row in rows:
+            score = score_row(row)
+            if best is None or score > best[0]:
+                best = (score, row)
+        if best and best[1]:
+            row = best[1]
+            artist = row.get("artist") or {}
+            album = row.get("album") or {}
+            out["artist"] = str(artist.get("name") or artist_hint)
+            out["track"] = str(row.get("title") or track_title)
+            out["cover"] = _itogi_visual_url(
+                album.get("cover_xl") or album.get("cover_big") or album.get("cover_medium") or album.get("cover") or ""
+            )
+            if artist.get("id"):
+                try:
+                    info = _http_json("https://api.deezer.com/artist/" + str(artist["id"]))
+                    out["artistCover"] = _itogi_visual_url(
+                        info.get("picture_xl") or info.get("picture_big") or info.get("picture_medium") or ""
+                    )
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+    if not out["cover"]:
+        try:
+            row = _itunes_best(track_title or title, artist=artist_hint, entity="song")
+            if row:
+                art = _itogi_visual_url(str(row.get("artworkUrl100") or ""))
+                if art:
+                    out["cover"] = art.replace("100x100", "600x600")
+                if not out["artist"]:
+                    out["artist"] = str(row.get("artistName") or "")
+                if not out["track"]:
+                    out["track"] = str(row.get("trackName") or "")
+        except Exception:
+            pass
+    if not out["artistCover"]:
+        out["artistCover"] = out["cover"]
+    return out
+
+
+def _itogi_preview_payload(query_string: str) -> dict:
+    data = _itogi_preview_audio(query_string)
+    try:
+        visual = _itogi_preview_visual(query_string)
+    except Exception:
+        visual = {}
+    if visual:
+        data = dict(data)
+        for key, value in visual.items():
+            if value:
+                data.setdefault(key, value)
+    return data
 
 
 def _itogi_2026_vote_closed() -> bool:
@@ -3420,6 +4504,153 @@ def _merge_state(current: dict, incoming: dict) -> dict:
     return touched
 
 
+# --- Колесо Фортуны: Random.org, история прокрутов и достижения ---
+WHEEL_HISTORY_FILE = DATA_DIR / "wheel.json"
+WHEEL_HISTORY_LOCK = threading.Lock()
+WHEEL_HISTORY_LIMIT = 300
+WHEEL_MAX_ITEMS = 500
+WHEEL_LIST_FILE = DATA_DIR / "wheel_lists.json"
+WHEEL_LIST_LOCK = threading.Lock()
+WHEEL_LIST_ITEMS_LIMIT = 120
+WHEEL_ACHIEVEMENTS = (("wheel-1", 1), ("wheel-5", 5), ("wheel-10", 10))
+
+
+def _wheel_clean_item(raw):
+    if not isinstance(raw, dict):
+        return None
+    code = str(raw.get("code") or "").strip()[:80]
+    img = str(raw.get("img") or "").strip()[:800]
+    eid = str(raw.get("id") or "").strip()[:120]
+    if not code and not img:
+        return None
+    if img and not (img.startswith("https://") or img.startswith("http://") or img.startswith("/")):
+        img = ""
+    return {"id": eid, "code": code or "—", "img": img}
+
+
+def _wheel_read_history():
+    try:
+        if WHEEL_HISTORY_FILE.exists():
+            raw = json.loads(WHEEL_HISTORY_FILE.read_text(encoding="utf-8"))
+            spins = raw.get("spins") if isinstance(raw, dict) else raw
+            if isinstance(spins, list):
+                return [s for s in spins if isinstance(s, dict)][:WHEEL_HISTORY_LIMIT]
+    except Exception:
+        pass
+    return []
+
+
+def _wheel_write_history(spins):
+    DATA_DIR.mkdir(exist_ok=True)
+    tmp = WHEEL_HISTORY_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"spins": spins[:WHEEL_HISTORY_LIMIT]}, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(WHEEL_HISTORY_FILE)
+
+
+def _wheel_read_lists():
+    try:
+        if WHEEL_LIST_FILE.exists():
+            raw = json.loads(WHEEL_LIST_FILE.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                return raw
+    except Exception:
+        pass
+    return {}
+
+
+def _wheel_write_lists(lists):
+    DATA_DIR.mkdir(exist_ok=True)
+    tmp = WHEEL_LIST_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(lists, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(WHEEL_LIST_FILE)
+
+
+def _wheel_clean_items(raw, limit=WHEEL_LIST_ITEMS_LIMIT):
+    if not isinstance(raw, list):
+        return []
+    out = []
+    seen = set()
+    for value in raw[: max(0, limit)]:
+        item = _wheel_clean_item(value)
+        if not item:
+            continue
+        key = item["id"] or (item["code"] + "|" + item["img"])
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(item)
+    return out
+
+
+def _wheel_clean_mode(value):
+    return "elimination" if str(value or "").strip().lower() == "elimination" else "normal"
+
+
+def _wheel_clean_duration(value):
+    try:
+        duration = float(value)
+    except (TypeError, ValueError):
+        return 6.0
+    if duration != duration or duration in (float("inf"), float("-inf")):
+        return 6.0
+    if duration <= 0:
+        return 6.0
+    return round(duration, 3)
+
+
+def _wheel_random_index(max_value):
+    max_value = max(1, min(as_int(max_value) or 1, WHEEL_MAX_ITEMS))
+    if max_value <= 1:
+        return 0, "random.org"
+    key = (os.environ.get("RANDOM_ORG_API_KEY") or _api_keys().get("random_org_api_key") or "").strip()
+    if key:
+        try:
+            payload = json.dumps({
+                "jsonrpc": "2.0",
+                "method": "generateIntegers",
+                "params": {"apiKey": key, "n": 1, "min": 0, "max": max_value - 1, "replacement": True, "base": 10},
+                "id": 1,
+            }).encode("utf-8")
+            data = _http_json(
+                "https://api.random.org/json-rpc/4/invoke",
+                data=payload,
+                headers={"Content-Type": "application/json"},
+                timeout=8,
+            )
+            value = int(data["result"]["random"]["data"][0])
+            if 0 <= value < max_value:
+                return value, "random.org"
+        except Exception:
+            pass
+    try:
+        query = urlencode({
+            "num": 1,
+            "min": 0,
+            "max": max_value - 1,
+            "col": 1,
+            "base": 10,
+            "format": "plain",
+            "rnd": "new",
+        })
+        req = urllib.request.Request(
+            "https://www.random.org/integers/?" + query,
+            headers={"User-Agent": "MashAppWheel/1.0"},
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            text = resp.read(200).decode("utf-8", "replace").strip()
+        value = int(text)
+        if 0 <= value < max_value:
+            return value, "random.org"
+    except Exception:
+        pass
+    return secrets.randbelow(max_value), "local"
+
+
+# Поиск игр: внешние API не должны блокировать ответ сервера.
+_STEAM_SEARCH_DOWN_UNTIL = 0.0
+_EXT_SEARCH_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="mash-ext")
+
+
 class SiteHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
@@ -3453,6 +4684,24 @@ class SiteHandler(SimpleHTTPRequestHandler):
             if r is not None:
                 status, payload, token = r
                 return _send_auth(self, status, payload, token)
+        if path == "/api/presence":
+            r = _handle_auth(self, path, "GET")
+            if r is not None:
+                status, payload, token = r
+                return _send_auth(self, status, payload, token)
+        if path == "/api/user":
+            login = _norm_login((parse_qs(parsed.query).get("login") or [""])[0])
+            if not login:
+                return self._send_json(400, {"ok": False, "error": "login required"})
+            target = _find_user_by_login(login)
+            if not target:
+                return self._send_json(404, {"ok": False, "error": "Пользователь не найден"})
+            return self._send_json(200, {"ok": True, "user": _public_user(target)})
+        if path == "/api/friends":
+            u = _session_user(self.headers)
+            if not u:
+                return self._send_json(401, {"ok": False, "error": "Не авторизован"})
+            return self._send_json(200, _friends_payload(u))
         if path == "/api/itogi/status":
             return self._send_json(200, _itogi_2026_status(_session_user(self.headers)))
         if path == "/api/admin/users":
@@ -3460,6 +4709,61 @@ class SiteHandler(SimpleHTTPRequestHandler):
             return self._send_json(status, payload)
         if path == "/api/itogi/vote-state":
             return self._send_json(200, _itogi_2026_vote_state(_session_user(self.headers)))
+        if path == "/api/wheel/random":
+            u = _session_user(self.headers)
+            if not u:
+                return self._send_json(401, {"ok": False, "error": "Не авторизован"})
+            try:
+                max_n = int((parse_qs(parsed.query).get("max") or ["0"])[0])
+            except Exception:
+                max_n = 0
+            if max_n < 1 or max_n > WHEEL_MAX_ITEMS:
+                return self._send_json(400, {"ok": False, "error": f"max должен быть от 1 до {WHEEL_MAX_ITEMS}"})
+            index, source = _wheel_random_index(max_n)
+            return self._send_json(200, {"ok": True, "index": index, "source": source})
+        if path == "/api/wheel/history":
+            params = parse_qs(parsed.query)
+            login = _norm_login((params.get("login") or [""])[0])
+            with WHEEL_HISTORY_LOCK:
+                spins = _wheel_read_history()
+            if login:
+                user = _find_user_by_login(login)
+                if not user:
+                    return self._send_json(404, {"ok": False, "error": "Пользователь не найден"})
+                own = [s for s in spins if _norm_login(s.get("user")) == login]
+                return self._send_json(200, {
+                    "ok": True,
+                    "login": login,
+                    "userName": user.get("displayName") or user.get("login") or login,
+                    "avatar": user.get("avatar") or "",
+                    "wheelSpins": as_int(user.get("wheelSpins")),
+                    "spins": own,
+                })
+            u = _session_user(self.headers)
+            if not u:
+                return self._send_json(401, {"ok": False, "error": "Не авторизован"})
+            return self._send_json(200, {"ok": True, "spins": spins, "wheelSpins": as_int(u.get("wheelSpins"))})
+        if path == "/api/wheel/list":
+            u = _session_user(self.headers)
+            if not u:
+                return self._send_json(401, {"ok": False, "error": "Не авторизован"})
+            with WHEEL_LIST_LOCK:
+                lists = _wheel_read_lists()
+            saved = lists.get(str(u.get("user_id") or ""))
+            if not isinstance(saved, dict):
+                saved = {}
+            items = _wheel_clean_items(saved.get("items"))
+            original = _wheel_clean_items(saved.get("originalItems")) or list(items)
+            champion = _wheel_clean_item(saved.get("champion")) if isinstance(saved.get("champion"), dict) else None
+            payload = {
+                "items": items,
+                "originalItems": original,
+                "mode": _wheel_clean_mode(saved.get("mode")),
+                "duration": _wheel_clean_duration(saved.get("duration")),
+                "champion": champion,
+                "updatedAt": as_int(saved.get("updatedAt")),
+            }
+            return self._send_json(200, {"ok": True, "list": payload})
         if path == "/api/itogi/search":
             return self._send_json(200, _itogi_search_payload(parsed.query))
         if path == "/api/itogi/preview":
@@ -3478,19 +4782,91 @@ class SiteHandler(SimpleHTTPRequestHandler):
             return self._send_json(200, self._library_search_payload(state, parsed.query))
         if path == "/api/media/search":
             return self._send_json(200, _media_search_payload(parsed.query))
+        if path == "/api/music/search":
+            return self._send_json(200, _music_search_payload_v2(parsed.query))
+        if path == "/api/music/artist":
+            return self._send_json(200, _music_artist_payload(parsed.query))
+        if path == "/api/music/recommendations":
+            return self._send_json(200, _music_recommendations_payload(parsed.query))
+        if path == "/api/music/stream":
+            track_id = (parse_qs(parsed.query).get("id") or [""])[0]
+            fs = _music_stream_file(track_id)
+            if not fs:
+                return self._send_json(404, {"ok": False, "error": "Превью недоступно"})
+            return self._serve_music(fs)
+        if path == "/api/music/full":
+            params = parse_qs(parsed.query)
+            artist = (params.get("artist") or [""])[0]
+            title = (params.get("title") or [""])[0]
+            found = _audius_full_track(artist, title)
+            if not found:
+                return self._send_json(200, {"ok": False})
+            return self._send_json(200, {"ok": True, **found})
+        if path == "/api/music/audius":
+            track_id = (parse_qs(parsed.query).get("id") or [""])[0]
+            url = _audius_stream_url(track_id)
+            if not url:
+                return self._send_json(404, {"ok": False, "error": "Полный трек недоступен"})
+            return self._serve_remote_audio(url)
         if path == "/api/mashup/user-lists":
-            u = _session_user(self.headers)
-            if not u:
-                return self._send_json(200, {"ok": True, "lists": []})
+            params = parse_qs(parsed.query)
+            login = _norm_login((params.get("login") or [""])[0])
+            allow_suffix = (params.get("suffix") or [""])[0] == "1"
             _load_tierlists()
-            user_id = u.get("user_id")
-            user_lists = [v for v in _TIERLISTS.values() if v.get("creatorId") == user_id]
-            user_lists.sort(key=lambda x: as_int(x.get("updatedAt", 0)), reverse=True)
-            return self._send_json(200, {"ok": True, "lists": user_lists})
+            if login:
+                user = _find_user_by_login(login)
+                if not user and allow_suffix and login.endswith("list") and len(login) > 4:
+                    alt = login[:-4]
+                    alt_user = _find_user_by_login(alt)
+                    if alt_user:
+                        login = alt
+                        user = alt_user
+                if not user:
+                    return self._send_json(404, {"ok": False, "error": "Пользователь не найден"})
+                public_view = True
+            else:
+                user = _session_user(self.headers)
+                if not user:
+                    return self._send_json(200, {"ok": True, "lists": []})
+                public_view = False
+            user_id = user.get("user_id")
+            active_ids = _active_mashup_list_ids()
+            user_lists = [
+                v for v in _TIERLISTS.values()
+                if v.get("creatorId") == user_id and (active_ids is None or str(v.get("id")) in active_ids)
+            ]
+            out = []
+            for v in user_lists:
+                data = v.get("data") if isinstance(v.get("data"), dict) else {}
+                items = data.get("items") if isinstance(data.get("items"), dict) else {}
+                entry = {
+                    "id": v.get("id"),
+                    "title": v.get("title"),
+                    "creatorLogin": v.get("creatorLogin"),
+                    "creatorName": v.get("creatorName"),
+                    "creatorId": v.get("creatorId"),
+                    "createdAt": v.get("createdAt"),
+                    "updatedAt": v.get("updatedAt"),
+                    "itemCount": len(items),
+                }
+                if not public_view:
+                    entry["data"] = data
+                out.append(entry)
+            out.sort(key=lambda x: as_int(x.get("updatedAt", 0)), reverse=True)
+            return self._send_json(200, {
+                "ok": True,
+                "login": _norm_login(user.get("login")),
+                "userName": user.get("displayName") or user.get("login") or "",
+                "avatar": user.get("avatar") or "",
+                "lists": out,
+            })
         if path == "/api/mashup/public-lists":
             _load_tierlists()
+            active_ids = _active_mashup_list_ids()
             public_lists = []
             for v in _TIERLISTS.values():
+                if active_ids is not None and str(v.get("id")) not in active_ids:
+                    continue
                 public_lists.append({
                     "id": v.get("id"),
                     "title": v.get("title"),
@@ -3504,7 +4880,200 @@ class SiteHandler(SimpleHTTPRequestHandler):
             return self._send_json(200, {"ok": True, "lists": public_lists})
         if path == "/":
             self.path = "/index.html"
+        wheel_user_page = re.match(r"^/wheel_beta_([^/]{1,64})/?$", path)
+        if wheel_user_page and not path.endswith(".html"):
+            self.path = "/wheel_history.html"
+            return super().do_GET()
+        mashup_user_page = re.match(r"^/mashup_beta_([^/]{1,64})/?$", path)
+        if mashup_user_page and not path.endswith(".html"):
+            self.path = "/mashup_lists.html"
+            return super().do_GET()
+        norm = posixpath.normpath(path)
+        blocked = norm == "/data" or norm.startswith("/data/") or norm in ("/server.py",)
+        if blocked:
+            return self._send_json(404, {"ok": False, "error": "Not found"})
+        media = self._media_file(path)
+        if media:
+            return self._serve_media(media)
         return super().do_GET()
+
+    MEDIA_EXT = (".mp3", ".m4a", ".aac", ".ogg", ".oga", ".wav", ".flac", ".webm", ".mp4")
+
+    def _media_file(self, path: str):
+        if not path.lower().endswith(self.MEDIA_EXT):
+            return None
+        try:
+            fs = self.translate_path(self.path)
+        except Exception:
+            return None
+        return fs if os.path.isfile(fs) else None
+
+    def _serve_media(self, fs: str, head_only: bool = False):
+        try:
+            st = os.stat(fs)
+        except OSError:
+            self.send_error(404, "File not found")
+            return None
+        size = st.st_size
+        ctype = mimetypes.guess_type(fs)[0] or "application/octet-stream"
+        start, end = 0, size - 1
+        status = 200
+        range_header = (self.headers.get("Range") or "").strip()
+        if range_header and "," not in range_header:
+            m = re.match(r"^bytes=(\d*)-(\d*)$", range_header)
+            if m:
+                first, last = m.group(1), m.group(2)
+                if first:
+                    start = int(first)
+                    end = int(last) if last else size - 1
+                elif last:
+                    start = max(0, size - int(last))
+                if start >= size or end < start:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return None
+                end = min(end, size - 1)
+                status = 206
+        length = end - start + 1
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(length))
+        if status == 206:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Last-Modified", self.date_time_string(st.st_mtime))
+        self.send_header("Cache-Control", "public, max-age=3600")
+        self.end_headers()
+        if head_only:
+            return None
+        try:
+            with open(fs, "rb") as f:
+                f.seek(start)
+                remaining = length
+                while remaining > 0:
+                    chunk = f.read(min(65536, remaining))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+        return None
+
+    def _serve_remote_audio(self, url: str, head_only: bool = False):
+        headers = {"User-Agent": "Mozilla/5.0", "Accept": "*/*"}
+        range_header = (self.headers.get("Range") or "").strip()
+        if range_header:
+            headers["Range"] = range_header
+        resp = None
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            resp = urllib.request.urlopen(req, timeout=20)
+            status = getattr(resp, "status", 200) or 200
+            self.send_response(status)
+            self.send_header("Content-Type", resp.headers.get("Content-Type") or "audio/mpeg")
+            self.send_header("Accept-Ranges", resp.headers.get("Accept-Ranges") or "bytes")
+            length = resp.headers.get("Content-Length")
+            if length:
+                self.send_header("Content-Length", length)
+            content_range = resp.headers.get("Content-Range")
+            if content_range:
+                self.send_header("Content-Range", content_range)
+            self.send_header("Cache-Control", "private, max-age=3600")
+            self.end_headers()
+            if head_only:
+                return None
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+        except Exception:
+            try:
+                self.send_error(502, "Full track unavailable")
+            except Exception:
+                pass
+        finally:
+            try:
+                if resp is not None:
+                    resp.close()
+            except Exception:
+                pass
+        return None
+
+    def _serve_music(self, fs: str, head_only: bool = False):
+        try:
+            st = os.stat(fs)
+        except OSError:
+            self.send_error(404, "File not found")
+            return None
+        size = st.st_size
+        ctype = "audio/mpeg"
+        start, end = 0, size - 1
+        status = 200
+        range_header = (self.headers.get("Range") or "").strip()
+        if range_header and "," not in range_header:
+            m = re.match(r"^bytes=(\d*)-(\d*)$", range_header)
+            if m:
+                first, last = m.group(1), m.group(2)
+                if first:
+                    start = int(first)
+                    end = int(last) if last else size - 1
+                elif last:
+                    start = max(0, size - int(last))
+                if start >= size or end < start:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.send_header("Content-Length", "0")
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.end_headers()
+                    return None
+                end = min(end, size - 1)
+                status = 206
+        length = end - start + 1
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(length))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Cross-Origin-Resource-Policy", "cross-origin")
+        self.send_header("Cache-Control", "public, max-age=86400")
+        if status == 206:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.end_headers()
+        if head_only:
+            return None
+        try:
+            with open(fs, "rb") as f:
+                f.seek(start)
+                remaining = length
+                while remaining > 0:
+                    chunk = f.read(min(65536, remaining))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+        return None
+
+    def do_HEAD(self):
+        parsed = urlparse(self.path)
+        path = unquote(parsed.path)
+        if path == "/api/music/stream":
+            track_id = (parse_qs(parsed.query).get("id") or [""])[0]
+            fs = _music_stream_file(track_id)
+            if not fs:
+                return self.send_error(404, "Preview not found")
+            return self._serve_music(fs, head_only=True)
+        media = self._media_file(path)
+        if media:
+            return self._serve_media(media, head_only=True)
+        return super().do_HEAD()
 
     def _library_payload(self, state: dict, query: str) -> dict:
         try:
@@ -3525,6 +5094,7 @@ class SiteHandler(SimpleHTTPRequestHandler):
         return {"ok": True, "updatedAt": as_int(lib.get("updatedAt")) if isinstance(lib, dict) else 0, "games": games[:limit]}
 
     def _library_search_payload(self, state: dict, query: str) -> dict:
+        global _STEAM_SEARCH_DOWN_UNTIL
         try:
             params = parse_qs(query)
         except Exception:
@@ -3534,7 +5104,7 @@ class SiteHandler(SimpleHTTPRequestHandler):
             limit = int((params.get("limit") or [str(LIBRARY_SEARCH_LIMIT)])[0])
         except (TypeError, ValueError):
             limit = LIBRARY_SEARCH_LIMIT
-        limit = max(1, limit)
+        limit = max(1, min(limit, 100))
         year = (params.get("year") or [""])[0]
         genre = (params.get("genre") or [""])[0]
         platform = (params.get("platform") or [""])[0]
@@ -3544,58 +5114,21 @@ class SiteHandler(SimpleHTTPRequestHandler):
             offset = 0
 
         has_filters = bool(year or genre or platform)
-
-        # --- IGDB primary source when credentials are configured (fresh re-search, NOT popular list filtering) ---
-        if _igdb_available():
-            igdb_page = _igdb_search(q, year=year, genre=genre, platform=platform, limit=max(1, limit), offset=offset)
-            if igdb_page:
-                total = max(len(igdb_page), offset + len(igdb_page) + (1 if len(igdb_page) >= max(1, limit) else 0))
-                has_more = len(igdb_page) >= max(1, limit)
-                return {"ok": True, "games": igdb_page, "query": q, "total": total, "hasMore": has_more, "source": "igdb"}
-
-        # --- Steam fallback (no popular-featured pollution when filtering) ---
-        base = _steam_search(q, max(limit * 2, 40), include_featured=not has_filters)
-        enriched = _steam_appdetails([g.get("steamAppId") for g in base])
-        results = []
-        for g in base:
-            det = enriched.get(g.get("steamAppId")) or {}
-            release_date = det.get("releaseDate") or g.get("releaseDate") or ""
-            genres = det.get("genres") or g.get("genres") or []
-            platforms = det.get("platforms") or g.get("platforms") or []
-            if year and not _release_year(release_date) == str(year):
-                continue
-            if genre and str(genre).lower() not in [str(x).lower() for x in genres if str(x).strip()]:
-                continue
-            if platform:
-                pl_norm = _norm_platform_name(platform).lower()
-                pl_list = [_norm_platform_name(x).lower() for x in platforms if _norm_platform_name(x)]
-                if pl_norm not in pl_list:
-                    continue
-            gtype = str(det.get("type") or g.get("type") or "game").lower()
-            if gtype != "game":
-                continue
-            results.append({
-                "id": g.get("id") or ("game_" + str(g.get("steamAppId") or "")),
-                "name": det.get("name") or g.get("name") or "",
-                "steamAppId": str(g.get("steamAppId") or ""),
-                "cover": g.get("cover") or "",
-                "releaseDate": release_date,
-                "genres": genres,
-                "platforms": platforms,
-                "source": "steam",
-                "type": "game",
-            })
-        persisted = []
         ql = q.strip().lower()
+
+        # Сначала локальная библиотека: она доступна мгновенно и всегда.
+        persisted = []
         for g in _library_games_list(state):
             release_date = g.get("releaseDate") or ""
             genres = g.get("genres") or []
             platforms = g.get("platforms") or []
-            if year and not _release_year(release_date) == str(year):
+            # У сохранённых игр метаданные могут быть пустыми: не скрываем их
+            # из-за фильтра, который просто нечего проверять.
+            if year and release_date and not _release_year(release_date) == str(year):
                 continue
-            if genre and str(genre).lower() not in [str(x).lower() for x in genres if str(x).strip()]:
+            if genre and genres and str(genre).lower() not in [str(x).lower() for x in genres if str(x).strip()]:
                 continue
-            if platform:
+            if platform and platforms:
                 pl_norm = _norm_platform_name(platform).lower()
                 if pl_norm not in [_norm_platform_name(x).lower() for x in platforms if _norm_platform_name(x)]:
                     continue
@@ -3604,6 +5137,58 @@ class SiteHandler(SimpleHTTPRequestHandler):
             if ql and ql not in str(g.get("name") or "").lower():
                 continue
             persisted.append(g)
+
+        results = []
+        # Внешний поиск (IGDB/Steam) ограничен по времени: сломанная сеть
+        # не должна блокировать всю страницу. После таймаута отдыхаем 10 минут.
+        if (ql or has_filters) and time.time() >= _STEAM_SEARCH_DOWN_UNTIL:
+            def external_search():
+                if _igdb_available():
+                    igdb_page = _igdb_search(q, year=year, genre=genre, platform=platform, limit=max(1, limit), offset=offset)
+                    if igdb_page:
+                        return igdb_page
+                base = _steam_search(q, max(limit * 2, 40), include_featured=not has_filters)
+                enriched = _steam_appdetails([g.get("steamAppId") for g in base])
+                found = []
+                for g in base:
+                    det = enriched.get(g.get("steamAppId")) or {}
+                    release_date = det.get("releaseDate") or g.get("releaseDate") or ""
+                    genres = det.get("genres") or g.get("genres") or []
+                    platforms = det.get("platforms") or g.get("platforms") or []
+                    if year and not _release_year(release_date) == str(year):
+                        continue
+                    if genre and str(genre).lower() not in [str(x).lower() for x in genres if str(x).strip()]:
+                        continue
+                    if platform:
+                        pl_norm = _norm_platform_name(platform).lower()
+                        pl_list = [_norm_platform_name(x).lower() for x in platforms if _norm_platform_name(x)]
+                        if pl_norm not in pl_list:
+                            continue
+                    gtype = str(det.get("type") or g.get("type") or "game").lower()
+                    if gtype != "game":
+                        continue
+                    found.append({
+                        "id": g.get("id") or ("game_" + str(g.get("steamAppId") or "")),
+                        "name": det.get("name") or g.get("name") or "",
+                        "steamAppId": str(g.get("steamAppId") or ""),
+                        "cover": g.get("cover") or "",
+                        "releaseDate": release_date,
+                        "genres": genres,
+                        "platforms": platforms,
+                        "source": "steam",
+                        "type": "game",
+                    })
+                return found
+
+            try:
+                results = _EXT_SEARCH_POOL.submit(external_search).result(timeout=2.5) or []
+            except concurrent.futures.TimeoutError:
+                _STEAM_SEARCH_DOWN_UNTIL = time.time() + 600
+                results = []
+            except Exception:
+                _STEAM_SEARCH_DOWN_UNTIL = time.time() + 300
+                results = []
+
         seen = set()
         merged = []
         for g in persisted + results:
@@ -3640,8 +5225,18 @@ class SiteHandler(SimpleHTTPRequestHandler):
                 status, payload, token = r
                 return _send_auth(self, status, payload, token)
 
+        if path == "/api/presence":
+            r = _handle_auth(self, path, "POST")
+            if r is not None:
+                status, payload, token = r
+                return _send_auth(self, status, payload, token)
+
         if path == "/api/admin/role":
             status, payload = _handle_admin_role(self)
+            return self._send_json(status, payload)
+
+        if path.startswith("/api/friends/"):
+            status, payload = _handle_friend_action(self, path.rsplit("/", 1)[-1])
             return self._send_json(status, payload)
 
         if path == "/api/itogi/register-2026":
@@ -3659,6 +5254,102 @@ class SiteHandler(SimpleHTTPRequestHandler):
         if path == "/api/itogi/admin":
             status, payload = _handle_itogi_admin(self)
             return self._send_json(status, payload)
+
+        if path == "/api/wheel/list":
+            u = _session_user(self.headers)
+            if not u:
+                return self._send_json(401, {"ok": False, "error": "Не авторизован"})
+            body = _read_json_body(self)
+            items = _wheel_clean_items(body.get("items"))
+            original = _wheel_clean_items(body.get("originalItems")) or list(items)
+            champion = _wheel_clean_item(body.get("champion")) if isinstance(body.get("champion"), dict) else None
+            entry = {
+                "items": items,
+                "originalItems": original,
+                "mode": _wheel_clean_mode(body.get("mode")),
+                "duration": _wheel_clean_duration(body.get("duration")),
+                "champion": champion,
+                "updatedAt": now_ms(),
+            }
+            try:
+                with WHEEL_LIST_LOCK:
+                    lists = _wheel_read_lists()
+                    lists[str(u.get("user_id") or "")] = entry
+                    _wheel_write_lists(lists)
+            except Exception as e:
+                return self._send_json(500, {"ok": False, "error": f"Не удалось сохранить список: {e}"})
+            return self._send_json(200, {"ok": True, "list": entry})
+
+        if path == "/api/wheel/spin":
+            u = _session_user(self.headers)
+            if not u:
+                return self._send_json(401, {"ok": False, "error": "Не авторизован"})
+            body = _read_json_body(self)
+            winner = _wheel_clean_item(body.get("winner"))
+            if not winner:
+                return self._send_json(400, {"ok": False, "error": "winner required"})
+            prev_raw = body.get("prev") if isinstance(body.get("prev"), list) else []
+            prev = [x for x in (_wheel_clean_item(p) for p in prev_raw[:2]) if x]
+            random_source = str(body.get("randomSource") or "").strip()
+            if random_source not in ("random.org", "local"):
+                random_source = ""
+            mode = _wheel_clean_mode(body.get("mode"))
+            count = max(1, min(as_int(body.get("count")) or 1, WHEEL_MAX_ITEMS))
+            if mode == "elimination":
+                remaining = max(0, count - 1)
+                is_final = count <= 2
+            else:
+                remaining = count
+                is_final = True
+            entry = {
+                "id": uuid.uuid4().hex[:12],
+                "at": now_ms(),
+                "user": _norm_login(u.get("login")),
+                "userName": u.get("displayName") or u.get("login") or "",
+                "winner": winner,
+                "prev": prev,
+                "index": max(0, min(as_int(body.get("index")), WHEEL_MAX_ITEMS)),
+                "count": count,
+                "mode": mode,
+                "remaining": remaining,
+                "final": is_final,
+                "duration": _wheel_clean_duration(body.get("duration")),
+                "randomSource": random_source,
+            }
+            achievements = []
+            spins = as_int(u.get("wheelSpins"))
+            try:
+                with USERS_LOCK:
+                    users = _read_users()
+                    for i, cur in enumerate(users):
+                        if cur.get("user_id") == u.get("user_id"):
+                            if is_final:
+                                spins = as_int(cur.get("wheelSpins")) + 1
+                                cur["wheelSpins"] = spins
+                            else:
+                                spins = as_int(cur.get("wheelSpins"))
+                            ach = _as_str_list(cur.get("achievements"))
+                            changed = False
+                            for aid, need in WHEEL_ACHIEVEMENTS:
+                                if spins >= need and aid not in ach:
+                                    ach.append(aid)
+                                    achievements.append(aid)
+                                    changed = True
+                            if changed:
+                                cur["achievements"] = ach
+                            users[i] = cur
+                            _write_users(users)
+                            break
+            except Exception as e:
+                return self._send_json(500, {"ok": False, "error": f"Не удалось обновить профиль: {e}"})
+            try:
+                with WHEEL_HISTORY_LOCK:
+                    spins_list = _wheel_read_history()
+                    spins_list.insert(0, entry)
+                    _wheel_write_history(spins_list)
+            except Exception as e:
+                return self._send_json(500, {"ok": False, "error": f"Не удалось сохранить историю: {e}"})
+            return self._send_json(200, {"ok": True, "spin": entry, "wheelSpins": spins, "final": is_final, "achievements": achievements})
 
         if path == "/api/state":
             try:

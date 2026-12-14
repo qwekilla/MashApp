@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0c10" />
+  <meta name="robots" content="noindex" />
+  <title>Тир-листы — MashApp</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-page: #0b0c10;
+      --bg-card: #14151a;
+      --bg-hover: #1c1e26;
+      --border: #252730;
+      --border-subtle: #1e2028;
+      --text: #f3f4f6;
+      --text-muted: #8e92a4;
+      --text-dim: #5c6070;
+      --accent: #e11d48;
+      --accent-soft: rgba(225, 29, 72, 0.14);
+      --pill-bg: #1e2029;
+      --pill-border: #2e313d;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      background:
+        radial-gradient(1100px 620px at 18% -10%, rgba(225, 29, 72, 0.12), transparent 62%),
+        radial-gradient(900px 520px at 92% 4%, rgba(96, 165, 250, 0.065), transparent 60%),
+        var(--bg-page);
+    }
+
+    ::selection { background: rgba(225, 29, 72, 0.35); }
+
+    .topbar {
+      background: rgba(18, 19, 24, 0.92);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .topbar-inner {
+      width: 100%;
+      max-width: 1000px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand-block { display: flex; align-items: center; gap: 10px; flex-shrink: 0; text-decoration: none; color: inherit; }
+
+    .logo-badge {
+      width: 40px; height: 40px; border-radius: 50%; overflow: hidden;
+      background: linear-gradient(135deg, #f97316, var(--accent));
+      display: grid; place-items: center; flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .logo-badge img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .brand-text { display: flex; flex-direction: column; min-width: 0; }
+    .brand-title-line { display: flex; align-items: center; gap: 6px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; }
+    .brand-app { font-size: 18px; }
+    .brand-sep { color: var(--text-dim); font-size: 12px; font-weight: 800; }
+    .brand-section { font-size: 18px; color: var(--text-muted); }
+    .beta-tag { font-size: 10px; font-weight: 900; color: #fb7185; letter-spacing: 0.02em; }
+    .brand-sub { margin: 2px 0 0; font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+
+    .ctrl-btn {
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .ctrl-btn:hover { background: var(--bg-hover); border-color: #444857; transform: translateY(-1px); }
+
+    .ctrl-btn.accent {
+      background: linear-gradient(135deg, #f43f5e, #be123c);
+      border-color: rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 22px rgba(225, 29, 72, 0.3);
+    }
+
+    .main {
+      width: 100%;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 26px 20px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; flex-wrap: wrap; }
+    .eyebrow { display: flex; align-items: center; gap: 8px; color: #fb7185; font-size: 11px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; }
+    .eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: #fb7185; box-shadow: 0 0 12px #fb7185; }
+
+    h1 { margin: 8px 0 8px; font-size: clamp(28px, 4.2vw, 44px); line-height: 1.03; letter-spacing: -0.045em; }
+    .hero p { margin: 0; max-width: 680px; color: var(--text-muted); font-size: 14px; line-height: 1.65; }
+    .hero b { color: var(--text); }
+
+    .hero-user { display: flex; align-items: center; gap: 13px; margin-top: 14px; }
+    .user-avatar {
+      width: 48px; height: 48px; border-radius: 50%; overflow: hidden; flex: 0 0 auto;
+      border: 2px solid rgba(251, 113, 133, 0.4);
+      background: radial-gradient(circle at 50% 32%, #2a1620, #120d13);
+      display: grid; place-items: center; color: #fb7185; font-size: 15px; font-weight: 900; text-transform: uppercase;
+    }
+    .user-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .user-meta-name { font-weight: 800; font-size: 15px; }
+    .user-meta-login { font-size: 12px; color: var(--text-dim); }
+
+    .hero-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+    .hstat {
+      min-width: 104px; padding: 10px 15px; border: 1px solid var(--border); border-radius: 15px;
+      background: linear-gradient(150deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
+      text-align: center;
+    }
+    .hstat b { display: block; font-size: 20px; line-height: 1.2; letter-spacing: -0.02em; }
+    .hstat span { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.1em; }
+
+    .list-card {
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      background: linear-gradient(150deg, rgba(255, 255, 255, 0.042), rgba(255, 255, 255, 0.012));
+      padding: 18px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.28);
+    }
+
+    .list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .list-title { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+    .count-pill { font-size: 10px; font-weight: 800; color: var(--text-muted); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); padding: 3px 9px; border-radius: 999px; }
+
+    .lists { display: flex; flex-direction: column; gap: 10px; }
+
+    .list-row {
+      display: flex; align-items: center; gap: 14px;
+      padding: 13px 15px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      background: rgba(8, 9, 13, 0.35);
+      color: inherit; text-decoration: none;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+
+    .list-row:hover { border-color: rgba(251, 113, 133, 0.55); background: rgba(255, 255, 255, 0.035); transform: translateY(-1px); }
+    .list-row.is-target { border-color: rgba(251, 113, 133, 0.8); background: var(--accent-soft); box-shadow: 0 0 0 1px rgba(251, 113, 133, 0.25) inset; }
+
+    .list-index {
+      width: 34px; height: 34px; flex: 0 0 auto; border-radius: 11px;
+      display: grid; place-items: center; font-weight: 900; font-size: 12px;
+      background: rgba(225, 29, 72, 0.14); color: #fb7185; border: 1px solid rgba(251, 113, 133, 0.3);
+    }
+
+    .list-body { flex: 1; min-width: 0; }
+    .list-name { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .list-sub { margin-top: 2px; font-size: 11px; color: var(--text-dim); display: flex; gap: 8px; flex-wrap: wrap; }
+    .list-sub .dot { opacity: 0.5; }
+    .list-arrow { flex: 0 0 auto; font-weight: 900; color: var(--text-dim); transition: color 0.15s ease, transform 0.15s ease; }
+    .list-row:hover .list-arrow { color: #fb7185; transform: translateX(2px); }
+
+    .target-note {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 12px; margin-bottom: 12px;
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      background: rgba(225, 29, 72, 0.1);
+      border-radius: 12px; font-size: 11px; color: #fecdd3; font-weight: 700;
+    }
+
+    .state-box {
+      padding: 42px 16px; border: 1px dashed var(--border); border-radius: 16px;
+      text-align: center; color: var(--text-dim); font-size: 13px; line-height: 1.7;
+    }
+    .state-box b { display: block; color: var(--text-muted); font-size: 15px; margin-bottom: 4px; }
+    .state-box a { color: #fb7185; text-decoration: none; }
+    .state-box a:hover { text-decoration: underline; }
+    .back-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 14px; }
+
+    @media (max-width: 720px) {
+      .main { padding: 16px 12px 32px; }
+      .topbar { padding: 8px 12px; }
+      .brand-sub { display: none; }
+      .hero-stats { width: 100%; }
+      .hstat { flex: 1; min-width: 84px; }
+      .list-row { padding: 11px 12px; gap: 10px; }
+    }
+  </style>
+<link rel="stylesheet" href="mash_ui.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-block" href="index.html" title="На главную">
+        <div class="logo-badge"><img src="logos/mashup_beta.jpg" alt="MashApp" /></div>
+        <div class="brand-text">
+          <div class="brand-title-line">
+            <span class="brand-app">MashApp</span>
+            <span class="brand-sep">/</span>
+            <span class="brand-section">tierlists</span>
+            <span class="beta-tag">βeta</span>
+          </div>
+          <p class="brand-sub">Мэшапики • Тир-листы пользователя</p>
+        </div>
+      </a>
+      <div class="topbar-actions">
+        <a class="ctrl-btn accent" href="mashup_beta.html">Открыть MashApp</a>
+        <a class="ctrl-btn" href="index.html">На главную</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="hero">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>MashApp · тир-листы</div>
+        <h1>Тир-листы</h1>
+        <p>Список тир-листов пользователя <b id="heroName">…</b> <span id="heroLogin"></span>. Нажмите на тир-лист, чтобы открыть его в MashApp.</p>
+        <div class="hero-user">
+          <div class="user-avatar" id="heroAvatar">?</div>
+          <div>
+            <div class="user-meta-name" id="heroMetaName">—</div>
+            <div class="user-meta-login" id="heroMetaLogin">@—</div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-stats" aria-label="Статистика тир-листов">
+        <div class="hstat"><b id="statLists">0</b><span>тир-листов</span></div>
+        <div class="hstat"><b id="statCards">0</b><span>карточек</span></div>
+        <div class="hstat"><b id="statLast">—</b><span>последний</span></div>
+      </div>
+    </section>
+
+    <section class="list-card">
+      <div class="list-head">
+        <h2 class="list-title">Список тир-листов</h2>
+        <span class="count-pill" id="listCount">0</span>
+      </div>
+      <div id="targetNote" class="target-note" hidden></div>
+      <div class="lists" id="listsHost">
+        <div class="state-box"><b>Загружаю тир-листы…</b>Подождите пару секунд.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var match = location.pathname.match(/\/mashup_beta_([^/]+)\/?$/);
+      var rawLogin = '';
+      try {
+        rawLogin = match ? decodeURIComponent(match[1]) : (new URLSearchParams(location.search).get('user') || '');
+      } catch (_) {
+        rawLogin = match ? match[1] : '';
+      }
+      rawLogin = String(rawLogin || '').trim().toLowerCase();
+
+      var targetListId = new URLSearchParams(location.search).get('list') || '';
+      var host = document.getElementById('listsHost');
+      var login = rawLogin;
+
+      if (!login) {
+        location.replace('mashup_beta.html');
+        return;
+      }
+
+      function esc(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+        });
+      }
+
+      function initials(text) {
+        var parts = String(text || '').trim().split(/\s+/).filter(Boolean);
+        if (!parts.length) return '?';
+        if (parts.length === 1) return parts[0].slice(0, 2);
+        return (parts[0][0] || '') + (parts[1][0] || '');
+      }
+
+      function safeImg(url) {
+        var s = String(url || '');
+        return /^(https?:\/\/|\/)/.test(s) ? esc(s) : '';
+      }
+
+      function shortWhen(ms) {
+        if (!ms) return '—';
+        var d = new Date(Number(ms) || Date.now());
+        return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + ' ' +
+          String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      }
+
+      function fullWhen(ms) {
+        if (!ms) return '';
+        var d = new Date(Number(ms) || Date.now());
+        return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+      }
+
+      function api(token) {
+        return fetch('/api/mashup/user-lists?login=' + encodeURIComponent(token) + '&suffix=1', { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (res) {
+            return res.json().catch(function () { return null; }).then(function (data) {
+              if (!res.ok || !data || data.ok === false) {
+                var err = new Error(data && data.error ? data.error : 'HTTP ' + res.status);
+                err.status = res.status;
+                throw err;
+              }
+              return data;
+            });
+          });
+      }
+
+      function load(token) {
+        return api(token);
+      }
+
+      function render(data) {
+        login = data.login || login;
+        var name = data.userName || login;
+        document.title = 'Тир-листы · ' + login + ' — MashApp';
+        document.getElementById('heroName').textContent = name;
+        document.getElementById('heroLogin').textContent = '@' + login;
+        document.getElementById('heroMetaName').textContent = name;
+        document.getElementById('heroMetaLogin').textContent = '@' + login;
+        var avatar = document.getElementById('heroAvatar');
+        if (data.avatar) {
+          avatar.innerHTML = '<img src="' + safeImg(data.avatar) + '" alt="" referrerpolicy="no-referrer" />';
+        } else {
+          avatar.textContent = initials(name);
+        }
+
+        var lists = Array.isArray(data.lists) ? data.lists : [];
+        document.getElementById('listCount').textContent = lists.length;
+        document.getElementById('statLists').textContent = lists.length;
+        var cards = lists.reduce(function (sum, l) { return sum + (Number(l.itemCount) || 0); }, 0);
+        document.getElementById('statCards').textContent = cards;
+        document.getElementById('statLast').textContent = lists.length ? shortWhen(lists[0].updatedAt) : '—';
+
+        if (targetListId) {
+          var target = lists.find(function (l) { return l.id === targetListId; });
+          if (target) {
+            var note = document.getElementById('targetNote');
+            note.hidden = false;
+            note.textContent = 'Выбранный тир-лист: «' + (target.title || 'Тир-лист') + '» — он подсвечен ниже.';
+          }
+        }
+
+        if (!lists.length) {
+          host.innerHTML = '<div class="state-box"><b>Тир-листов пока нет</b>У пользователя @' + esc(login) + ' ещё нет тир-листов.<br />' +
+            '<div class="back-row"><a class="ctrl-btn accent" href="mashup_beta.html">Открыть MashApp</a></div></div>';
+          return;
+        }
+
+        host.innerHTML = lists.map(function (l, i) {
+          var isTarget = targetListId && l.id === targetListId;
+          var sub = [
+            fullWhen(l.updatedAt),
+            (Number(l.itemCount) || 0) + ' карт.'
+          ].filter(Boolean).join(' · ');
+          return '<a class="list-row' + (isTarget ? ' is-target' : '') + '" href="mashup_beta.html?list=' + encodeURIComponent(l.id || '') + '">' +
+            '<div class="list-index">' + (i + 1) + '</div>' +
+            '<div class="list-body">' +
+              '<div class="list-name">' + esc(l.title || 'Тир-лист') + '</div>' +
+              '<div class="list-sub">' + esc(sub) + '</div>' +
+            '</div>' +
+            '<span class="list-arrow">→</span>' +
+          '</a>';
+        }).join('');
+
+        if (targetListId) {
+          var targetRow = host.querySelector('.list-row.is-target');
+          if (targetRow && targetRow.scrollIntoView) {
+            setTimeout(function () { targetRow.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 120);
+          }
+        }
+      }
+
+      function showError(err) {
+        document.getElementById('heroName').textContent = rawLogin;
+        document.getElementById('heroMetaName').textContent = rawLogin;
+        document.getElementById('heroMetaLogin').textContent = '@' + rawLogin;
+        if (err && err.status === 404) {
+          document.title = 'Пользователь не найден — MashApp';
+          host.innerHTML = '<div class="state-box"><b>Пользователь не найден</b>Аккаунта @' + esc(rawLogin) + ' не существует.<br />' +
+            '<div class="back-row"><a class="ctrl-btn accent" href="mashup_beta.html">Открыть MashApp</a><a class="ctrl-btn" href="index.html">На главную</a></div></div>';
+        } else {
+          host.innerHTML = '<div class="state-box"><b>Не удалось загрузить тир-листы</b>Проверьте соединение и попробуйте обновить страницу.</div>';
+        }
+      }
+
+      load(login).then(render).catch(showError);
+    })();
+  </script>
+<script src="mash_ui.js"></script>
+<script src="mash_fx.js"></script>
+</body>
+</html>

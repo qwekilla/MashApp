@@ -4,6 +4,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MashApp / tierlists</title>
     <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('mashapp_accent');
+                if (!saved || !/^#[0-9a-fA-F]{6}$/.test(saved)) return;
+                var r = parseInt(saved.slice(1, 3), 16);
+                var g = parseInt(saved.slice(3, 5), 16);
+                var b = parseInt(saved.slice(5, 7), 16);
+                var root = document.documentElement;
+                root.style.setProperty('--accent', saved);
+                root.style.setProperty('--accent-hover', 'rgb(' + Math.max(0, Math.round(r * 0.82)) + ',' + Math.max(0, Math.round(g * 0.82)) + ',' + Math.max(0, Math.round(b * 0.82)) + ')');
+                root.style.setProperty('--header-glow', 'rgba(' + r + ',' + g + ',' + b + ',.16)');
+                root.style.setProperty('--accent-rgb', r + ',' + g + ',' + b);
+            } catch (e) { /* localStorage недоступен */ }
+        })();
+    </script>
+    <script>
         (async function () {
             if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
             try {
@@ -171,78 +187,6 @@
             transform: translateY(-1px);
         }
 
-        .garland-container {
-            display: none;
-            position: relative;
-            width: 100%;
-            height: 28px;
-            overflow: hidden;
-            pointer-events: none;
-            justify-content: space-around;
-            align-items: flex-start;
-            background: linear-gradient(180deg, rgba(10, 10, 12, 0.75) 0%, transparent 100%);
-        }
-        .garland-container::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-            background: rgba(255, 255, 255, 0.14);
-        }
-        [data-theme="winter"] .garland-container {
-            display: flex;
-        }
-        .bulb {
-            position: relative;
-            width: 9px;
-            height: 14px;
-            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-            margin-top: 4px;
-            animation: twinkle 1.8s infinite alternate ease-in-out;
-        }
-        .bulb::before {
-            content: '';
-            position: absolute;
-            top: -3px;
-            left: 2px;
-            width: 5px;
-            height: 4px;
-            background: #27272a;
-            border-radius: 1px;
-        }
-        .bulb:nth-child(4n+1) { background: #ff4d5a; box-shadow: 0 3px 12px #ff4d5a, 0 0 4px #fff; animation-delay: 0s; }
-        .bulb:nth-child(4n+2) { background: #34d399; box-shadow: 0 3px 12px #34d399, 0 0 4px #fff; animation-delay: 0.45s; }
-        .bulb:nth-child(4n+3) { background: #fbbf24; box-shadow: 0 3px 12px #fbbf24, 0 0 4px #fff; animation-delay: 0.9s; }
-        .bulb:nth-child(4n+4) { background: #f8fafc; box-shadow: 0 3px 12px #ffffff, 0 0 5px #fff; animation-delay: 1.35s; }
-
-        @keyframes twinkle {
-            0% { opacity: 0.45; transform: scale(0.92); }
-            100% { opacity: 1; transform: scale(1.1); }
-        }
-
-        .winter-snow-cap {
-            display: none;
-        }
-        [data-theme="winter"] .winter-snow-cap {
-            display: block;
-            position: absolute;
-            top: -4px;
-            left: 10px;
-            right: 10px;
-            height: 6px;
-            background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.25) 100%);
-            border-radius: 999px;
-            filter: drop-shadow(0 2px 6px rgba(255, 255, 255, 0.45));
-            pointer-events: none;
-            z-index: 25;
-        }
-        [data-theme="winter"] .winter-header-glow {
-            background-image: radial-gradient(circle at 12% 0%, rgba(225, 29, 72, 0.16), transparent 45%),
-                              radial-gradient(circle at 88% 0%, rgba(16, 185, 129, 0.14), transparent 45%);
-        }
-
         .tier-item {
             position: relative;
             user-select: none;
@@ -378,55 +322,201 @@
         ::-webkit-scrollbar-track { background: var(--bg-main); }
         ::-webkit-scrollbar-thumb { background: #2e2e36; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+        /* ===== MashApp visual skin (только оформление) ===== */
+        body {
+            background:
+                radial-gradient(900px 520px at 50% -8%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 62%),
+                radial-gradient(700px 420px at 92% 0%, rgba(96,165,250,.05), transparent 60%),
+                var(--bg-main) !important;
+        }
+
+        header.panel-bg {
+            background:
+                linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, rgba(18,19,24,.92)), rgba(18,19,24,.92)) !important;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom-color: color-mix(in srgb, var(--accent) 18%, rgba(255,255,255,.08)) !important;
+            border-radius: 0 !important;
+            box-shadow: 0 10px 34px rgba(0,0,0,.4), 0 1px 0 color-mix(in srgb, var(--accent) 20%, transparent) !important;
+        }
+
+        .panel-bg {
+            position: relative;
+            background:
+                radial-gradient(460px 240px at 0% 0%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%),
+                linear-gradient(160deg, rgba(255,255,255,.055), rgba(255,255,255,.012)) !important;
+            border-color: color-mix(in srgb, var(--accent) 16%, var(--border-color)) !important;
+            border-radius: 18px;
+            box-shadow: 0 18px 45px rgba(0,0,0,.24);
+        }
+        main .panel-bg { border-radius: 18px !important; }
+        .panel-bg::before {
+            content: '';
+            position: absolute;
+            left: 0; right: 0; top: 0;
+            height: 1px;
+            border-radius: inherit;
+            background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 55%, transparent), transparent);
+            opacity: .6;
+            pointer-events: none;
+        }
+        .panel-bg::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: radial-gradient(300px 160px at 100% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%);
+            pointer-events: none;
+        }
+        header.panel-bg::before { border-radius: 0; }
+        header.panel-bg::after { display: none; }
+
+        .card-bg {
+            background: rgba(255,255,255,.035) !important;
+            border-color: var(--border-color) !important;
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #000)) !important;
+            border: 1px solid rgba(255,255,255,.12);
+            border-radius: 12px;
+            box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 26%, transparent);
+        }
+        .btn-accent:hover {
+            background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent)) !important;
+            transform: translateY(-1px);
+            box-shadow: 0 12px 26px color-mix(in srgb, var(--accent) 34%, transparent);
+        }
+
+        select, input[type="text"], input[type="search"], textarea {
+            background: rgba(255,255,255,.04) !important;
+            border-color: var(--border-color) !important;
+            color: var(--text-primary) !important;
+            border-radius: 10px !important;
+        }
+        select:focus, input[type="text"]:focus, input[type="search"]:focus, textarea:focus {
+            border-color: color-mix(in srgb, var(--accent) 55%, transparent) !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+            outline: none !important;
+        }
+
+        #tiers-container {
+            border-radius: 16px !important;
+            border-color: color-mix(in srgb, var(--accent) 15%, rgba(255,255,255,.09)) !important;
+            box-shadow: 0 22px 55px rgba(0,0,0,.36), 0 0 50px color-mix(in srgb, var(--accent) 8%, transparent), 0 0 0 1px rgba(255,255,255,.025);
+        }
+        .tier-row {
+            background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 4%, transparent), rgba(255,255,255,.01) 45%, rgba(255,255,255,.014)) !important;
+            border-bottom-color: rgba(255,255,255,.07) !important;
+            transition: background .18s ease;
+        }
+        .tier-row:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 8%, transparent), rgba(255,255,255,.018) 45%, rgba(255,255,255,.022)) !important; }
+        .tier-label-box {
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(0,0,0,.22);
+        }
+        .tier-item {
+            border-color: rgba(255,255,255,.14) !important;
+            box-shadow: 0 6px 18px rgba(0,0,0,.42);
+        }
+
+        #unassigned-pool {
+            border-color: color-mix(in srgb, var(--accent) 32%, rgba(255,255,255,.08)) !important;
+            background:
+                radial-gradient(320px 170px at 50% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%),
+                rgba(0,0,0,.2);
+            border-radius: 14px;
+        }
+        #unassigned-pool:empty::before {
+            content: 'Перетащите карточки сюда или добавьте игру';
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            min-height: 96px;
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 600;
+            opacity: .7;
+            pointer-events: none;
+        }
+
+        div.fixed.inset-0 {
+            background: rgba(5,6,9,.72) !important;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        div.fixed.inset-0 > .panel-bg {
+            box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.04);
+        }
+
+        .panel-bg h3.font-bold { letter-spacing: -.02em; }
+        .panel-bg h3.font-bold::before {
+            content: '';
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            margin-right: 8px;
+            border-radius: 50%;
+            vertical-align: middle;
+            background: var(--accent);
+            box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent);
+        }
+
+        #pool-counter {
+            background: color-mix(in srgb, var(--accent) 14%, transparent) !important;
+            border-color: color-mix(in srgb, var(--accent) 35%, transparent) !important;
+            color: #fff !important;
+        }
+
+        #tierlist-selector { color: #fff !important; font-weight: 700; }
+
+        button.card-bg:hover, a.card-bg:hover {
+            border-color: color-mix(in srgb, var(--accent) 40%, transparent) !important;
+            background: color-mix(in srgb, var(--accent) 10%, rgba(255,255,255,.04)) !important;
+        }
+
+        .tier-row { box-shadow: inset 0 1px 0 rgba(255,255,255,.025); }
+        .tier-label-box { text-shadow: 0 1px 0 rgba(255,255,255,.22); }
+        #display-list-title { letter-spacing: -.03em; }
+        #display-list-date, #display-list-creator { letter-spacing: .01em; }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb {
+            background: color-mix(in srgb, var(--accent) 38%, transparent);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--accent) 62%, transparent); }
     </style>
+<link rel="stylesheet" href="mash_ui.css">
 </head>
 <body class="min-h-screen flex flex-col relative selection:bg-indigo-500 selection:text-white">
 
     <!-- Встроенное состояние (обновляется при сохранении в HTML) -->
     <script id="embedded-mashapiki-state" type="application/json">null</script>
 
-    <!-- Фоновый Canvas для сезонных эффектов -->
-    <canvas id="weather-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
-
-    <!-- Новогодняя гирлянда -->
-    <div id="garland" class="garland-container z-40"></div>
-
     <!-- Шапка приложения -->
-    <header class="panel-bg winter-header-glow border-b sticky top-0 z-30 backdrop-blur-md bg-opacity-95" style="box-shadow: 0 4px 30px var(--header-glow);">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-            
-            <!-- Логотип MashApp -->
-            <div class="flex items-center gap-2">
-                <div class="w-10 h-10 rounded-full btn-accent flex items-center justify-center shadow-lg relative">
-                    <img src="logos/mashup_beta.jpg" alt="MashApp" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">
-                    <span class="absolute -top-1 -right-1 text-[10px] drop-shadow hidden" id="logo-holiday-decor">🎄</span>
-                </div>
-                <div>
-                    <div class="flex items-center gap-1">
-                        <span class="font-extrabold text-lg sm:text-xl tracking-tight">MashApp</span>
-                        <span class="font-extrabold text-xs text-gray-400 tracking-tight">/</span>
-                        <span class="font-extrabold text-lg sm:text-xl tracking-tight text-gray-300">tierlists</span>
-                        <span class="text-[10px] font-black text-rose-500 tracking-tighter">βeta</span>
+    <header class="topbar sticky top-0 z-30">
+        <div class="topbar-inner">
+            <div class="brand-block">
+                <div class="logo-badge"><img src="logos/mashup_beta.jpg" alt="Tierlists"></div>
+                <div class="brand-text">
+                    <div class="brand-title-line">
+                        <span class="brand-app">MashApp</span>
+                        <span class="brand-sep">/</span>
+                        <span class="brand-section">tierlists</span>
+                        <span class="beta-tag">βeta</span>
                     </div>
-                    <p class="text-xs opacity-60 hidden sm:block">Автосохранение • Вшивание в HTML • Экспорт PNG</p>
+                    <p class="brand-sub">Автосохранение • Вшивание в HTML • Экспорт PNG</p>
                 </div>
             </div>
 
-            <!-- Кнопки справа в хедере -->
-            <div class="flex items-center gap-2">
-                <div class="flex items-center card-bg border rounded-xl p-1 text-xs">
-                    <button id="toggle-particles-btn" onclick="toggleParticles()" title="Вкл/Выкл погодные эффекты" class="p-1.5 rounded-lg hover:bg-white/10 transition text-white">❄️</button>
-                </div>
-                <button onclick="exportToPNG()" id="export-btn" class="btn-accent px-3.5 py-2 rounded-xl font-semibold text-sm flex items-center gap-2 shadow-lg">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                    <span class="hidden md:inline">Скачать PNG</span>
-                </button>
-                <button onclick="location.href='index.html'" class="px-3 py-2 rounded-xl font-semibold text-sm bg-white/10 border border-white/10 text-white hover:bg-white/20 transition shadow-lg">
-                    На главную
-                </button>
-                <button onclick="doLogout()" class="px-3 py-2 rounded-xl font-semibold text-sm bg-white/10 border border-white/10 text-white hover:bg-white/20 transition shadow-lg">
-                    Выйти
-                </button>
+            <div class="topbar-actions">
+                <button onclick="exportToPNG()" id="export-btn" class="ctrl-btn">Скачать PNG</button>
+                <a id="my-tierlists-link" href="index.html" class="ctrl-btn hidden">Мои тир-листы</a>
+                <button onclick="location.href='index.html'" class="ctrl-btn">На главную</button>
+                <button onclick="doLogout()" class="ctrl-btn">Выйти</button>
             </div>
         </div>
     </header>
@@ -490,7 +580,6 @@
 
         <!-- Нижний пул нераспределенных элементов + зона загрузки -->
         <section class="panel-bg border rounded-2xl p-4 shadow-xl flex flex-col gap-4 relative">
-            <div class="winter-snow-cap"></div>
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
                 <div class="flex items-center gap-2">
                     <h3 class="font-bold text-base">Пул элементов</h3>
@@ -529,12 +618,28 @@
                     <input type="text" id="game-library-search-input" placeholder="Поиск игры… например: Cyberpunk, Elden Ring, Portal" class="flex-1 bg-black/30 border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-white/40" />
                     <button type="button" onclick="runGameLibrarySearch(true)" class="btn-accent px-4 py-2 rounded-xl text-xs font-bold">Найти</button>
                 </div>
+                <div class="rounded-xl border border-white/10 bg-black/20 p-3 flex flex-col gap-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider opacity-70">Своя игра</span>
+                        <span class="text-[10px] opacity-50">название + картинка</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input id="custom-game-name" type="text" maxlength="80" placeholder="Название игры" class="flex-1 bg-black/30 border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-white/40" />
+                        <input id="custom-game-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" onchange="onCustomGameImage(event)" />
+                        <button type="button" onclick="document.getElementById('custom-game-image').click()" class="card-bg border rounded-xl px-3 py-2 text-xs font-semibold">Выбрать картинку</button>
+                        <button type="button" onclick="addCustomGame()" class="btn-accent px-4 py-2 rounded-xl text-xs font-bold">Добавить свою</button>
+                    </div>
+                    <div id="custom-game-preview" class="hidden items-center gap-2 text-xs opacity-80"></div>
+                </div>
                 <div id="game-library-filters" class="flex flex-wrap items-center gap-2"></div>
                 <div id="game-library-results" class="grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-y-auto max-h-[50vh]"></div>
             </div>
             <div class="p-4 border-t border-white/10 flex items-center justify-between gap-3 bg-black/20">
                 <span class="text-xs font-medium opacity-70">Скролл вниз загружает следующие игры</span>
-                <button type="button" onclick="closeGameLibraryModal()" class="px-4 py-2 rounded-xl text-xs font-semibold card-bg border hover:bg-white/10">Закрыть</button>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="game-library-more" onclick="loadGameLibraryMore()" class="hidden px-4 py-2 rounded-xl text-xs font-semibold btn-accent">Показать ещё</button>
+                    <button type="button" onclick="closeGameLibraryModal()" class="px-4 py-2 rounded-xl text-xs font-semibold card-bg border hover:bg-white/10">Закрыть</button>
+                </div>
             </div>
         </div>
     </div>
@@ -738,8 +843,7 @@
                 'color-presets-grid',
                 'text-card-swatches',
                 'upload-preview-grid',
-                'toast-container',
-                'garland'
+                'toast-container'
             ];
             clearIds.forEach(id => {
                 const node = clonedDoc.querySelector('#' + id);
@@ -845,6 +949,11 @@
                             login: data.user.login,
                             displayName: data.user.displayName || data.user.login,
                         };
+                        const myListsLink = document.getElementById('my-tierlists-link');
+                        if (myListsLink) {
+                            myListsLink.href = 'mashup_beta_' + encodeURIComponent(String(currentUser.login || '').toLowerCase());
+                            myListsLink.classList.remove('hidden');
+                        }
                     }
                 }
             } catch (e) {
@@ -899,6 +1008,15 @@
             return appState.lists.find(l => l.id === appState.activeListId) || appState.lists[0];
         }
 
+        function syncUrlList() {
+            try {
+                const url = new URL(location.href);
+                if (appState.activeListId) url.searchParams.set('list', appState.activeListId);
+                else url.searchParams.delete('list');
+                history.replaceState(null, '', url.pathname + url.search + url.hash);
+            } catch (e) {}
+        }
+
         async function persist() {
             appState.updatedAt = Date.now();
             await saveStateToDB(appState);
@@ -936,243 +1054,11 @@
             return 'autumn';
         }
 
-        function getThemeMetadata(themeKey) {
-            const now = new Date();
-            const month = now.getMonth() + 1;
-            const day = now.getDate();
-
-            const meta = {
-                winter: {
-                    badge: (month === 12 && day >= 10) || (month === 1 && day <= 15) ? '🎄 С Новым Годом!' : '❄️ Зимний вайб',
-                    btnIcon: '❄️',
-                    isSnow: true
-                },
-                valentine: {
-                    badge: '💘 День Влюбленных',
-                    btnIcon: '💖',
-                    particles: ['💖', '💕', '❤️', '🌹']
-                },
-                spring: {
-                    badge: (month === 3 && day >= 7 && day <= 9) ? '🌷 С 8 Марта!' : '🌸 Весна',
-                    btnIcon: '🌸',
-                    particles: ['🌸', '🌺', '🍃', '🌼']
-                },
-                summer: {
-                    badge: '☀️ Лето',
-                    btnIcon: '☀️',
-                    particles: ['☀️', '✨', '🌴', '🦋']
-                },
-                autumn: {
-                    badge: '🍂 Осень',
-                    btnIcon: '🍂',
-                    particles: ['🍂', '🍁', '🍃', '🌰']
-                },
-                halloween: {
-                    badge: '🎃 Хэллоуин',
-                    btnIcon: '🎃',
-                    particles: ['🎃', '👻', '🦇', '🕷️']
-                },
-                default: {
-                    badge: '🌑 Классика',
-                    btnIcon: '✨',
-                    particles: []
-                }
-            };
-            return meta[themeKey] || meta.default;
-        }
-
         function applyCurrentTheme() {
-            const effectiveTheme = detectSeasonFromSystemDate();
-
-            document.documentElement.setAttribute('data-theme', effectiveTheme);
-
-            const logoDecor = document.getElementById('logo-holiday-decor');
-            const garland = document.getElementById('garland');
-
-            if (effectiveTheme === 'winter') {
-                logoDecor.classList.remove('hidden');
-                if (garland.children.length === 0) {
-                    for (let i = 0; i < 40; i++) {
-                        const bulb = document.createElement('div');
-                        bulb.className = 'bulb';
-                        garland.appendChild(bulb);
-                    }
-                }
-            } else {
-                logoDecor.classList.add('hidden');
-            }
-
-            const pBtn = document.getElementById('toggle-particles-btn');
-            pBtn.style.opacity = appState.particlesEnabled ? '1' : '0.4';
-
-            initWeatherParticles(effectiveTheme);
+            document.documentElement.setAttribute('data-theme', detectSeasonFromSystemDate());
         }
 
-        function handleThemeChange(val) {
-            appState.themePreference = val;
-            persist();
-            applyCurrentTheme();
-        }
-
-        function toggleParticles() {
-            appState.particlesEnabled = !appState.particlesEnabled;
-            persist();
-            applyCurrentTheme();
-            showToast(appState.particlesEnabled ? 'Погодные эффекты включены' : 'Погодные эффекты выключены');
-        }
-
-        /* ==========================================================================
-           4. CANVAS-АНИМАЦИЯ
-           ========================================================================== */
-        let particleAnimId = null;
-        let particlesArray = [];
-
-        function drawPureWhiteSnowflake(ctx, x, y, radius, opacity, isDetailed) {
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.globalAlpha = opacity;
-            ctx.fillStyle = '#ffffff';
-            ctx.strokeStyle = '#ffffff';
-            ctx.shadowColor = 'rgba(255, 255, 255, 0.85)';
-            ctx.shadowBlur = isDetailed ? 6 : 3;
-
-            if (!isDetailed) {
-                ctx.beginPath();
-                ctx.arc(0, 0, radius, 0, Math.PI * 2);
-                ctx.fill();
-            } else {
-                ctx.lineWidth = Math.max(1.1, radius * 0.16);
-                ctx.lineCap = 'round';
-                for (let i = 0; i < 6; i++) {
-                    ctx.beginPath();
-                    ctx.moveTo(0, 0);
-                    ctx.lineTo(0, -radius);
-                    ctx.moveTo(0, -radius * 0.55);
-                    ctx.lineTo(-radius * 0.28, -radius * 0.78);
-                    ctx.moveTo(0, -radius * 0.55);
-                    ctx.lineTo(radius * 0.28, -radius * 0.78);
-                    ctx.stroke();
-                    ctx.rotate(Math.PI / 3);
-                }
-            }
-            ctx.restore();
-        }
-
-        function initWeatherParticles(themeKey) {
-            const canvas = document.getElementById('weather-canvas');
-            const ctx = canvas.getContext('2d');
-
-            if (particleAnimId) {
-                cancelAnimationFrame(particleAnimId);
-                particleAnimId = null;
-            }
-
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            const info = getThemeMetadata(themeKey);
-            if (!appState.particlesEnabled) return;
-
-            if (info.isSnow) {
-                const count = window.innerWidth < 640 ? 45 : 85;
-                particlesArray = [];
-
-                for (let i = 0; i < count; i++) {
-                    const isForeground = i % 4 === 0;
-                    particlesArray.push({
-                        x: Math.random() * canvas.width,
-                        y: Math.random() * canvas.height,
-                        radius: isForeground ? (5.5 + Math.random() * 4.5) : (1.5 + Math.random() * 2.8),
-                        speedY: isForeground ? (0.9 + Math.random() * 1.1) : (0.4 + Math.random() * 0.8),
-                        speedX: (Math.random() - 0.5) * 0.4,
-                        sway: Math.random() * Math.PI * 2,
-                        swaySpeed: 0.008 + Math.random() * 0.015,
-                        rotation: Math.random() * Math.PI * 2,
-                        rotSpeed: (Math.random() - 0.5) * 0.015,
-                        opacity: isForeground ? (0.7 + Math.random() * 0.28) : (0.35 + Math.random() * 0.45),
-                        isDetailed: isForeground
-                    });
-                }
-
-                function animateSnow() {
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
-                    for (let p of particlesArray) {
-                        p.sway += p.swaySpeed;
-                        p.rotation += p.rotSpeed;
-                        p.y += p.speedY;
-                        p.x += p.speedX + Math.sin(p.sway) * 0.45;
-
-                        if (p.y > canvas.height + 15) {
-                            p.y = -15;
-                            p.x = Math.random() * canvas.width;
-                        }
-                        if (p.x > canvas.width + 15) p.x = -15;
-                        if (p.x < -15) p.x = canvas.width + 15;
-
-                        ctx.save();
-                        ctx.translate(p.x, p.y);
-                        ctx.rotate(p.rotation);
-                        drawPureWhiteSnowflake(ctx, 0, 0, p.radius, p.opacity, p.isDetailed);
-                        ctx.restore();
-                    }
-                    particleAnimId = requestAnimationFrame(animateSnow);
-                }
-                animateSnow();
-                return;
-            }
-
-            if (!info.particles || info.particles.length === 0) return;
-
-            const count = window.innerWidth < 640 ? 22 : 38;
-            particlesArray = [];
-
-            for (let i = 0; i < count; i++) {
-                particlesArray.push({
-                    x: Math.random() * canvas.width,
-                    y: Math.random() * canvas.height,
-                    size: 13 + Math.random() * 13,
-                    speedY: 0.6 + Math.random() * 1.3,
-                    speedX: (Math.random() - 0.5) * 0.7,
-                    sway: Math.random() * Math.PI * 2,
-                    swaySpeed: 0.01 + Math.random() * 0.02,
-                    opacity: 0.35 + Math.random() * 0.5,
-                    char: info.particles[Math.floor(Math.random() * info.particles.length)]
-                });
-            }
-
-            function animateSeasonal() {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                for (let p of particlesArray) {
-                    p.sway += p.swaySpeed;
-                    p.y += p.speedY;
-                    p.x += p.speedX + Math.sin(p.sway) * 0.5;
-
-                    if (p.y > canvas.height + 20) {
-                        p.y = -20;
-                        p.x = Math.random() * canvas.width;
-                    }
-                    if (p.x > canvas.width + 20) p.x = -20;
-                    if (p.x < -20) p.x = canvas.width + 20;
-
-                    ctx.save();
-                    ctx.globalAlpha = p.opacity;
-                    ctx.font = `${p.size}px serif`;
-                    ctx.fillText(p.char, p.x, p.y);
-                    ctx.restore();
-                }
-                particleAnimId = requestAnimationFrame(animateSeasonal);
-            }
-            animateSeasonal();
-        }
-
-        window.addEventListener('resize', () => {
-            const canvas = document.getElementById('weather-canvas');
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-        });
-
-        /* ==========================================================================
+/* ==========================================================================
            5. КАСТОМНЫЙ СЕЛЕКТОР ЦВЕТА РАНГА
            ========================================================================== */
         function initColorPopoverPresets() {
@@ -1857,6 +1743,7 @@
            ========================================================================== */
         document.getElementById('tierlist-selector').addEventListener('change', (e) => {
             appState.activeListId = e.target.value;
+            syncUrlList();
             persist();
             renderAll();
         });
@@ -1866,6 +1753,7 @@
             const newList = createDefaultTierList(`Тир-лист #${num}`);
             appState.lists.push(newList);
             appState.activeListId = newList.id;
+            syncUrlList();
             persist();
             renderAll();
             showToast('Создан новый тир-лист ✨');
@@ -1880,6 +1768,7 @@
             if (idx !== -1) {
                 appState.lists.splice(idx, 1);
                 appState.activeListId = appState.lists[0].id;
+                syncUrlList();
                 persist();
                 renderAll();
                 showToast('Тир-лист удален 🗑️');
@@ -2166,18 +2055,26 @@
             initColorPopoverPresets();
             initTextCardSwatches();
 
+            const requestedListId = new URLSearchParams(location.search).get('list');
+
             // Если авторизован, пробуем загрузить тир-листы с сервера
             if (currentUser) {
                 try {
                     const res = await fetch('/api/mashup/user-lists', { credentials: 'same-origin' });
                     if (res.ok) {
                         const data = await res.json();
-                        if (data.ok && data.lists && data.lists.length > 0) {
-                            appState.lists = data.lists;
-                            appState.activeListId = appState.lists[0].id;
+                        const serverLists = (data.lists || [])
+                            .map(entry => (entry && entry.data && Array.isArray(entry.data.tiers)) ? entry.data : entry)
+                            .filter(l => l && Array.isArray(l.tiers));
+                        if (data.ok && serverLists.length > 0) {
+                            appState.lists = serverLists;
+                            appState.activeListId = (requestedListId && serverLists.some(l => l.id === requestedListId))
+                                ? requestedListId
+                                : serverLists[0].id;
                             await saveStateToDB(appState);
                             applyCurrentTheme();
                             renderAll();
+                            syncUrlList();
                             return;
                         }
                     }
@@ -2209,8 +2106,15 @@
                 await persist();
             }
 
+            if (requestedListId && appState.lists.some(l => l.id === requestedListId)) {
+                appState.activeListId = requestedListId;
+            } else if (!appState.activeListId || !appState.lists.some(l => l.id === appState.activeListId)) {
+                appState.activeListId = appState.lists[0] ? appState.lists[0].id : null;
+            }
+
             applyCurrentTheme();
             renderAll();
+            syncUrlList();
         });
     </script>
 
@@ -2223,6 +2127,229 @@
             const data = await res.json().catch(function () { return null; });
             if (!res.ok) throw new Error((data && data.error) || ('HTTP ' + res.status));
             return data;
+        }
+
+        // Локальный каталог: находится даже без внешних API (Steam/IGDB).
+        // steam — id для обложки, если игра есть в Steam.
+        const GAME_CATALOG = [
+            { name: 'VALORANT', year: 2020, genres: ['Shooter'], platforms: ['PC'] },
+            { name: 'League of Legends', year: 2009, genres: ['Strategy'], platforms: ['PC'] },
+            { name: 'Fortnite', year: 2017, genres: ['Shooter', 'Survival'], platforms: ['PC', 'PlayStation', 'Xbox', 'Nintendo Switch'] },
+            { name: 'Bloodborne', year: 2015, genres: ['RPG', 'Action'], platforms: ['PlayStation'] },
+            { name: 'Elden Ring', year: 2022, genres: ['RPG', 'Action'], platforms: ['PC', 'PlayStation', 'Xbox'], steam: 1245620 },
+            { name: 'Sekiro: Shadows Die Twice', year: 2019, genres: ['Action', 'Adventure'], platforms: ['PC', 'PlayStation', 'Xbox'], steam: 814380 },
+            { name: 'Dark Souls III', year: 2016, genres: ['RPG', 'Action'], platforms: ['PC', 'PlayStation', 'Xbox'], steam: 374320 },
+            { name: 'Counter-Strike 2', year: 2023, genres: ['Shooter'], platforms: ['PC'], steam: 730 },
+            { name: 'Dota 2', year: 2013, genres: ['Strategy'], platforms: ['PC'], steam: 570 },
+            { name: 'Apex Legends', year: 2019, genres: ['Shooter'], platforms: ['PC', 'PlayStation', 'Xbox'], steam: 1172470 },
+            { name: 'Overwatch 2', year: 2022, genres: ['Shooter'], platforms: ['PC', 'PlayStation', 'Xbox', 'Nintendo Switch'] },
+            { name: 'Minecraft', year: 2011, genres: ['Sandbox', 'Survival'], platforms: ['PC', 'PlayStation', 'Xbox', 'Nintendo Switch'] },
+            { name: 'Grand Theft Auto V', year: 2013, genres: ['Action', 'Adventure'], platforms: ['PC', 'PlayStation', 'Xbox'], steam: 271590 },
+            { name: 'Red Dead Redemption 2', year: 2018, genres: ['Adventure', 'Action'], platforms: ['PC', 'PlayStation', 'Xbox'], steam: 1174180 },
+            { name: 'Cyberpunk 2077', year: 2020, genres: ['RPG', 'Action'], platforms: ['PC', 'PlayStation', 'Xbox'], steam: 1091500 },
+            { name: 'The Witcher 3: Wild Hunt', year: 2015, genres: ['RPG', 'Adventure'], platforms: ['PC', 'PlayStation', 'Xbox', 'Nintendo Switch'], steam: 292030 },
+            { name: 'Portal 2', year: 2011, genres: ['Puzzle', 'Platformer'], platforms: ['PC', 'PlayStation', 'Xbox'], steam: 620 },
+            { name: 'Half-Life 2', year: 2004, genres: ['Shooter'], platforms: ['PC'], steam: 220 },
+            { name: 'Terraria', year: 2011, genres: ['Sandbox', 'Survival'], platforms: ['PC', 'PlayStation', 'Xbox', 'Nintendo Switch'], steam: 105600 },
+            { name: 'Stardew Valley', year: 2016, genres: ['Simulation', 'Indie'], platforms: ['PC', 'PlayStation', 'Xbox', 'Nintendo Switch'], steam: 413150 },
+            { name: 'Hollow Knight', year: 2017, genres: ['Platformer', 'Indie'], platforms: ['PC', 'PlayStation', 'Xbox', 'Nintendo Switch'], steam: 367520 },
+            { name: 'Hades', year: 2020, genres: ['Action', 'Indie'], platforms: ['PC', 'PlayStation', 'Xbox', 'Nintendo Switch'], steam: 1145360 },
+            { name: 'Among Us', year: 2018, genres: ['Puzzle', 'Indie'], platforms: ['PC', 'PlayStation', 'Xbox', 'Nintendo Switch'], steam: 945360 },
+            { name: 'Roblox', year: 2006, genres: ['Sandbox'], platforms: ['PC', 'PlayStation', 'Xbox'] },
+            { name: 'Genshin Impact', year: 2020, genres: ['RPG', 'Adventure'], platforms: ['PC', 'PlayStation'] },
+            { name: 'Rocket League', year: 2015, genres: ['Sports', 'Racing'], platforms: ['PC', 'PlayStation', 'Xbox', 'Nintendo Switch'], steam: 252950 },
+            { name: 'PUBG: Battlegrounds', year: 2017, genres: ['Shooter', 'Survival'], platforms: ['PC', 'PlayStation', 'Xbox'], steam: 578080 },
+            { name: 'Rainbow Six Siege', year: 2015, genres: ['Shooter'], platforms: ['PC', 'PlayStation', 'Xbox'], steam: 359550 },
+            { name: 'Call of Duty: Warzone', year: 2020, genres: ['Shooter'], platforms: ['PC', 'PlayStation', 'Xbox'] },
+            { name: 'Destiny 2', year: 2017, genres: ['Shooter', 'RPG'], platforms: ['PC', 'PlayStation', 'Xbox'], steam: 1085660 },
+            { name: 'Warframe', year: 2013, genres: ['Shooter', 'Action'], platforms: ['PC', 'PlayStation', 'Xbox', 'Nintendo Switch'], steam: 230410 },
+            { name: 'Team Fortress 2', year: 2007, genres: ['Shooter'], platforms: ['PC'], steam: 440 },
+            { name: "Garry's Mod", year: 2006, genres: ['Sandbox'], platforms: ['PC'], steam: 4000 },
+            { name: 'Left 4 Dead 2', year: 2009, genres: ['Shooter', 'Horror'], platforms: ['PC', 'Xbox'], steam: 550 },
+            { name: 'The Sims 4', year: 2014, genres: ['Simulation'], platforms: ['PC', 'PlayStation', 'Xbox'] },
+            { name: 'God of War', year: 2018, genres: ['Action', 'Adventure'], platforms: ['PC', 'PlayStation'], steam: 1593500 },
+            { name: 'The Last of Us Part I', year: 2013, genres: ['Adventure', 'Action'], platforms: ['PC', 'PlayStation'], steam: 1888930 },
+            { name: 'Horizon Zero Dawn', year: 2017, genres: ['Action', 'RPG'], platforms: ['PC', 'PlayStation'], steam: 1151640 },
+            { name: 'Marvel’s Spider-Man Remastered', year: 2018, genres: ['Action', 'Adventure'], platforms: ['PC', 'PlayStation'], steam: 1817070 },
+            { name: 'Grand Theft Auto: San Andreas', year: 2004, genres: ['Action', 'Adventure'], platforms: ['PC', 'PlayStation', 'Xbox'], steam: 12120 }
+        ];
+
+        function makeCatalogCover(name) {
+            let hue = 0;
+            for (let i = 0; i < String(name || '').length; i++) hue = (hue * 31 + name.charCodeAt(i)) >>> 0;
+            hue = hue % 360;
+            const initials = String(name || '?').split(/\s+/).slice(0, 3).map(function (w) { return w[0] || ''; }).join('').toUpperCase().slice(0, 3) || '?';
+            const safe = String(name || '').replace(/[<>&"]/g, '');
+            const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="460" height="215">' +
+                '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+                '<stop offset="0" stop-color="hsl(' + hue + ',55%,32%)"/>' +
+                '<stop offset="1" stop-color="hsl(' + ((hue + 55) % 360) + ',60%,14%)"/>' +
+                '</linearGradient></defs>' +
+                '<rect width="460" height="215" fill="url(#g)"/>' +
+                '<circle cx="392" cy="30" r="95" fill="rgba(255,255,255,.06)"/>' +
+                '<circle cx="55" cy="205" r="75" fill="rgba(0,0,0,.2)"/>' +
+                '<text x="230" y="108" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="62" font-weight="900" fill="rgba(255,255,255,.92)">' + initials + '</text>' +
+                '<text x="230" y="160" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="rgba(255,255,255,.62)">' + safe + '</text>' +
+                '</svg>';
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+
+        function catalogSlug(name) {
+            return String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        }
+
+        function searchGameCatalog(q, filters) {
+            const query = String(q || '').trim().toLowerCase();
+            const f = filters || {};
+            return GAME_CATALOG.filter(function (g) {
+                if (query && g.name.toLowerCase().indexOf(query) < 0) return false;
+                if (f.year && g.year && String(g.year) !== String(f.year)) return false;
+                if (f.genre && g.genres.length && g.genres.indexOf(f.genre) < 0) return false;
+                if (f.platform && g.platforms.length && g.platforms.indexOf(f.platform) < 0) return false;
+                return true;
+            }).map(function (g) {
+                return {
+                    id: 'catalog_' + catalogSlug(g.name),
+                    name: g.name,
+                    steamAppId: g.steam ? String(g.steam) : '',
+                    cover: g.steam ? 'https://cdn.cloudflare.steamstatic.com/steam/apps/' + g.steam + '/header.jpg' : '',
+                    releaseDate: g.year ? String(g.year) : '',
+                    genres: g.genres.slice(),
+                    platforms: g.platforms.slice(),
+                    source: 'catalog',
+                    type: 'game'
+                };
+            });
+        }
+
+        function mergeLibraryGames(primary, secondary) {
+            const seen = new Set();
+            const out = [];
+            (primary || []).concat(secondary || []).forEach(function (g) {
+                if (!g) return;
+                const name = String(g.name || '').trim().toLowerCase();
+                const key = String(g.steamAppId || g.id || name || '').toLowerCase();
+                const nameKey = name ? 'n:' + name : '';
+                if ((key && seen.has(key)) || (nameKey && seen.has(nameKey))) return;
+                if (key) seen.add(key);
+                if (nameKey) seen.add(nameKey);
+                out.push(g);
+            });
+            return out;
+        }
+
+        // Обложки для игр вне Steam: Wikipedia API (без ключей, с CORS).
+        const WIKI_COVER_KEY = 'mashapp_wiki_covers_v1';
+        let wikiCovers = {};
+        try { wikiCovers = JSON.parse(localStorage.getItem(WIKI_COVER_KEY) || '{}') || {}; } catch (_) { wikiCovers = {}; }
+        const wikiPending = {};
+
+        function saveWikiCovers() {
+            try { localStorage.setItem(WIKI_COVER_KEY, JSON.stringify(wikiCovers)); } catch (_) {}
+        }
+
+        function wikiPageThumb(lang, title) {
+            const base = 'https://' + lang + '.wikipedia.org/w/api.php?action=query&format=json&origin=*';
+            // pilicense=any: обложки игр обычно несвободные, по умолчанию их не отдают.
+            const url = base + '&prop=pageimages&piprop=thumbnail&pithumbsize=480&pilicense=any&titles=' + encodeURIComponent(title);
+            return fetch(url, { cache: 'force-cache' })
+                .then(function (r) { return r.json(); })
+                .then(function (j) {
+                    const pages = (j && j.query && j.query.pages) || {};
+                    const page = Object.values(pages)[0];
+                    return (page && page.thumbnail && page.thumbnail.source) || '';
+                })
+                .catch(function () { return ''; });
+        }
+
+        function wikiSearchThumb(lang, name) {
+            const base = 'https://' + lang + '.wikipedia.org/w/api.php?action=query&format=json&origin=*';
+            const hint = lang === 'ru' ? ' видеоигра' : ' video game';
+            const searchUrl = base + '&list=search&srlimit=1&srsearch=' + encodeURIComponent(name + hint);
+            return fetch(searchUrl, { cache: 'force-cache' })
+                .then(function (r) { return r.json(); })
+                .then(function (j) {
+                    const title = (j && j.query && j.query.search && j.query.search[0] && j.query.search[0].title) || '';
+                    const key = String(name).split(/\s+/)[0].toLowerCase();
+                    if (!title || title.toLowerCase().indexOf(key) < 0) return '';
+                    return wikiPageThumb(lang, title);
+                })
+                .catch(function () { return ''; });
+        }
+
+        function wikiSearchExact(lang, query) {
+            const base = 'https://' + lang + '.wikipedia.org/w/api.php?action=query&format=json&origin=*';
+            const hint = lang === 'ru' ? ' видеоигра' : ' video game';
+            const searchUrl = base + '&list=search&srlimit=6&srsearch=' + encodeURIComponent(query + hint);
+            return fetch(searchUrl, { cache: 'force-cache' })
+                .then(function (r) { return r.json(); })
+                .then(function (j) {
+                    const rows = (j && j.query && j.query.search) || [];
+                    const wanted = query.trim().toLowerCase();
+                    // Берём только страницы, чьё название совпадает с запросом
+                    // (после снятия уточнения в скобках) — иначе в выдачу лезет мусор.
+                    const titles = rows.map(function (x) { return x.title; })
+                        .filter(function (title) {
+                            const clean = String(title).replace(/\s*\([^)]*\)\s*$/, '').trim().toLowerCase();
+                            return clean === wanted;
+                        })
+                        .slice(0, 3);
+                    if (!titles.length) return [];
+                    const imgUrl = base + '&prop=pageimages&piprop=thumbnail&pithumbsize=480&pilicense=any&titles=' + encodeURIComponent(titles.join('|'));
+                    return fetch(imgUrl, { cache: 'force-cache' })
+                        .then(function (r) { return r.json(); })
+                        .then(function (k) {
+                            const pages = (k && k.query && k.query.pages) || {};
+                            const byTitle = {};
+                            Object.values(pages).forEach(function (p) { if (p && p.title) byTitle[p.title] = p; });
+                            return titles.map(function (title) {
+                                const page = byTitle[title] || {};
+                                const clean = title.replace(/\s*\([^)]*\)\s*$/, '');
+                                return {
+                                    id: 'wiki_' + catalogSlug(clean),
+                                    name: clean,
+                                    steamAppId: '',
+                                    cover: (page.thumbnail && page.thumbnail.source) || '',
+                                    releaseDate: '',
+                                    genres: [],
+                                    platforms: [],
+                                    source: 'wiki',
+                                    type: 'game'
+                                };
+                            });
+                        });
+                })
+                .catch(function () { return []; });
+        }
+
+        function searchWikiGames(q) {
+            const query = String(q || '').trim();
+            if (query.length < 2) return Promise.resolve([]);
+            return wikiSearchExact('ru', query).then(function (list) {
+                return list.length ? list : wikiSearchExact('en', query);
+            });
+        }
+
+        function wikiThumb(lang, name) {
+            const cap = name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+            const variants = cap === name ? [name] : [name, cap];
+            return variants.reduce(function (p, title) {
+                return p.then(function (url) { return url || wikiPageThumb(lang, title); });
+            }, Promise.resolve('')).then(function (url) {
+                return url || wikiSearchThumb(lang, name);
+            });
+        }
+
+        function wikiCover(name) {
+            const key = String(name || '').trim().toLowerCase();
+            if (!key) return Promise.resolve('');
+            if (wikiCovers[key]) return Promise.resolve(wikiCovers[key]);
+            if (wikiPending[key]) return wikiPending[key];
+            wikiPending[key] = wikiThumb('ru', name)
+                .then(function (url) { return url || wikiThumb('en', name); })
+                .then(function (url) { wikiCovers[key] = url || ''; saveWikiCovers(); delete wikiPending[key]; return url || ''; })
+                .catch(function () { delete wikiPending[key]; return ''; });
+            return wikiPending[key];
         }
 
         let libFilters = { year: '', genre: '', platform: '' };
@@ -2239,6 +2366,11 @@
             if (reset) { libOffset = 0; libAllGames = []; libHasMore = true; const host = document.getElementById('game-library-results'); if (host) host.innerHTML = ''; }
             const input = document.getElementById('game-library-search-input');
             const q = input ? (input.value || '').trim() : '';
+            const catalog = searchGameCatalog(q, libFilters);
+            if (reset) {
+                libAllGames = catalog.slice();
+                renderGameLibraryResults(libAllGames);
+            }
             const params = new URLSearchParams();
             if (q) params.set('q', q);
             if (libFilters.year) params.set('year', libFilters.year);
@@ -2250,15 +2382,42 @@
             try {
                 const data = await apiFetchJSON('/api/library/search' + (qs ? '?' + qs : ''));
                 const games = Array.isArray(data.games) ? data.games : [];
-                if (reset) libAllGames = games.slice();
-                else { const existing = new Set(libAllGames.map(function (g) { return String(g.steamAppId || g.id || ''); })); games.forEach(function (g) { const k = String(g.steamAppId || g.id || ''); if (!k || !existing.has(k)) { libAllGames.push(g); existing.add(k); } }); }
+                libAllGames = mergeLibraryGames(libAllGames, catalog);
+                libAllGames = mergeLibraryGames(libAllGames, games);
                 libHasMore = (typeof data.hasMore === 'boolean') ? data.hasMore : (games.length >= LIB_LIMIT);
                 renderGameLibraryResults(libAllGames);
                 if (games.length > 0) libOffset += games.length;
-            } catch (err) { console.warn('[library] search failed:', err); if (reset) renderGameLibraryResults([]); }
+                updateLibraryMoreButton();
+                maybeFillGameLibrary();
+                if (q && libAllGames.length < 8) {
+                    searchWikiGames(q).then(function (extra) {
+                        if (!extra.length) return;
+                        libAllGames = mergeLibraryGames(libAllGames, extra);
+                        renderGameLibraryResults(libAllGames);
+                    });
+                }
+            } catch (err) {
+                console.warn('[library] search failed:', err);
+                if (reset) renderGameLibraryResults(catalog);
+                updateLibraryMoreButton();
+            }
         }
 
         async function loadGameLibraryMore() { if (libLoading || !libHasMore) return; libLoading = true; try { await runGameLibrarySearch(false); } finally { libLoading = false; } }
+
+        function updateLibraryMoreButton() {
+            const more = document.getElementById('game-library-more');
+            if (more) more.classList.toggle('hidden', !libHasMore);
+        }
+
+        // Если список не заполнил экран, событие scroll не сработает: догружаем сами.
+        function maybeFillGameLibrary() {
+            setTimeout(function () {
+                const host = document.getElementById('game-library-results');
+                if (!host || libLoading || !libHasMore) return;
+                if (host.scrollHeight <= host.clientHeight + 80) loadGameLibraryMore();
+            }, 60);
+        }
 
         function renderGameLibraryFilters() {
             const host = document.getElementById('game-library-filters'); if (!host) return; host.innerHTML = '';
@@ -2273,6 +2432,72 @@
             wrap.appendChild(yearSel); wrap.appendChild(genreSel); wrap.appendChild(platformSel); wrap.appendChild(resetBtn); host.appendChild(wrap);
         }
 
+        let customGameImage = null;
+
+        function onCustomGameImage(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) {
+                showToast('Подойдёт PNG, JPEG, WebP или GIF');
+                event.target.value = '';
+                return;
+            }
+            if (file.size > 6 * 1024 * 1024) {
+                showToast('Картинка больше 6 МБ');
+                event.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function () {
+                customGameImage = String(reader.result || '');
+                const preview = document.getElementById('custom-game-preview');
+                if (preview) {
+                    preview.classList.remove('hidden');
+                    preview.classList.add('flex');
+                    preview.innerHTML = '<img src="' + customGameImage + '" class="w-10 h-10 rounded-lg object-cover border border-white/15" alt=""> <span>Картинка выбрана</span>';
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function addCustomGame() {
+            const nameEl = document.getElementById('custom-game-name');
+            const name = (nameEl && nameEl.value || '').trim();
+            if (!name) { showToast('Впиши название игры'); return; }
+            if (!customGameImage) { showToast('Выбери картинку для игры'); return; }
+            if (!currentUser) { showToast('Войди в аккаунт, чтобы загрузить картинку'); return; }
+            try {
+                const uploaded = await apiFetchJSON('/api/upload', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filename: 'custom-game.png', dataBase64: customGameImage })
+                });
+                if (!uploaded || !uploaded.ok || !uploaded.url) {
+                    throw new Error((uploaded && uploaded.error) || 'не удалось загрузить картинку');
+                }
+                const game = {
+                    id: 'game_custom_' + Date.now().toString(36),
+                    name: name,
+                    cover: uploaded.url,
+                    releaseDate: '',
+                    genres: [],
+                    platforms: [],
+                    source: 'custom',
+                    type: 'game'
+                };
+                await addGameToList(game);
+                customGameImage = null;
+                if (nameEl) nameEl.value = '';
+                const fileEl = document.getElementById('custom-game-image');
+                if (fileEl) fileEl.value = '';
+                const preview = document.getElementById('custom-game-preview');
+                if (preview) { preview.classList.add('hidden'); preview.classList.remove('flex'); preview.innerHTML = ''; }
+                closeGameLibraryModal();
+            } catch (err) {
+                showToast('Не удалось добавить игру: ' + (err && err.message ? err.message : err));
+            }
+        }
+
         function renderGameLibraryResults(games) {
             const host = document.getElementById('game-library-results'); if (!host) return; host.innerHTML = '';
             const list = Array.isArray(games) ? games : [];
@@ -2280,8 +2505,23 @@
             list.forEach(function (game) {
                 const card = document.createElement('div'); card.className = 'card-bg border rounded-2xl p-3 flex flex-col gap-2';
                 const wrap = document.createElement('div'); wrap.className = 'relative w-full aspect-video rounded-xl overflow-hidden bg-black/30 flex items-center justify-center';
-                const img = document.createElement('img'); img.src = game.cover || ''; img.className = 'w-full h-full object-cover'; img.onerror = function () { img.style.display = 'none'; }; wrap.appendChild(img);
+                const img = document.createElement('img');
+                img.className = 'w-full h-full object-cover';
+                img.onerror = function () { img.style.display = 'none'; };
+                if (game.cover) img.src = game.cover; else img.style.display = 'none';
+                wrap.appendChild(img);
                 const fallback = document.createElement('div'); fallback.className = 'w-full h-full flex items-center justify-center text-2xl font-black text-white/40'; fallback.textContent = String((game.name || '?').trim().charAt(0) || '?').toUpperCase(); wrap.appendChild(fallback); card.appendChild(wrap);
+                if (!game.cover && game.source === 'catalog') {
+                    game.cover = makeCatalogCover(game.name);
+                    img.src = game.cover;
+                    img.style.display = '';
+                    fallback.style.display = 'none';
+                    wikiCover(game.name).then(function (url) {
+                        if (!url) return;
+                        game.cover = url;
+                        img.src = url;
+                    });
+                }
                 const nameEl = document.createElement('div'); nameEl.className = 'text-xs font-bold leading-tight'; nameEl.textContent = game.name; card.appendChild(nameEl);
                 const meta = document.createElement('div'); meta.className = 'text-[10px] opacity-60'; meta.textContent = game.steamAppId ? ('Steam #' + game.steamAppId) : 'Библиотека'; card.appendChild(meta);
                 const addBtn = document.createElement('button'); addBtn.type = 'button'; addBtn.className = 'btn-accent w-full py-1.5 rounded-xl text-xs font-bold'; addBtn.textContent = 'Добавить игру'; addBtn.onclick = function () { addGameToList(game); }; card.appendChild(addBtn);
@@ -2938,4 +3178,6 @@
 })();
     </script>
 
+<script src="mash_ui.js"></script>
+<script src="mash_fx.js"></script>
 </body></html>
